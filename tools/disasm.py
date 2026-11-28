@@ -493,7 +493,10 @@ class Writer:
                         out.append(f"{an.label_name(bank, a)}:")
                     t = rom.byte(bank, a) | rom.byte(bank, a + 1) << 8
                     tb = an._table_bank(bank, tbd, t, i)
-                    s = an.ref_name(tb, t) if tb is not None else None
+                    if t < 0x8000:
+                        s = self.sym(bank, t)
+                    else:
+                        s = an.ref_name(tb, t) if tb is not None else None
                     out.append(f"        .word {s or f'${t:04X}':<64} ; {a:04X}")
                     if (bank, a + 1) in keys:
                         out.append(f"{an.label_name(bank, a + 1)} := * - 1")

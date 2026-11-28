@@ -23,13 +23,34 @@ B7   sfx_slot              ; the slot StepSoundEffect plays (the last one starte
 0500 scroll_x              ; written to PPUSCROLL every NMI
 0501 scroll_y              ; written to PPUSCROLL every NMI
 0503 scene_index            ; selects palette, song and other per-scene tables
+050F walk_anim_timer       ; counts down 4 calls between walk animation steps
+0510 player_pose           ; animation frame/pose shown for the player
+0511 player_facing         ; 1 = facing left, 0 = facing right
+0512 player_x
+0514 player_y
+0515 jumping               ; nonzero during a jump
+0516 jump_timer            ; frames into the jump (0-23)
+0517 a_button_latch        ; set while A is held, so only new presses act
+0518 b_button_latch        ; set while B is held
+0519 projectiles_full      ; set when all three projectile slots are in use
+051A projectile_active 3   ; per projectile slot, filled from the last slot down
+051D projectile0_y
+051E projectile0_x
+051F projectile1_y
+0520 projectile1_x
+0521 projectile2_y
+0522 projectile2_x
+0524 projectile_dir    3   ; facing copied from the player
+052B attack_active         ; set by B; UpdateAttack runs while set
+052C attack_step
 0527 vram_buffer_ready     ; nonzero: the NMI flushes vram_buffer, then clears this
 0529 cur_prg_bank          ; copy of the last bank number written to $8000 that should be restored
 055E obj_type          9 ; per object slot: type, 0 = empty slot
 0568 cur_obj_slot          ; slot UpdateObjects is working on; handlers read it into X
+057D player_move_dir       ; this frame: 1 = right, 2 = left, 0 = none
 0572 ppu_copy_dest_lo
 0573 ppu_copy_dest_hi
-0574 ppu_copy_pages        ; number of chunks PpuCopyBlock sends
+0574 ppu_copy_pages        ; number of chunks PpuCopyBlock sends (the collision checks reuse it for an X coordinate)
 0575 ppu_copy_first_count  ; size of PpuCopyBlock's first chunk (0 = 256)
 05CB lives                 ; starts at 3; $E1FA adds one (up to 6) for type $42; $C8BE takes one; 0 = game over
 05E2 stages_cleared        ; bit n set = stage n cleared; the map refuses cleared stages

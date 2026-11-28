@@ -165,3 +165,41 @@ F:C41D StageClearWait        ; Waits Y*256 controller polls. If Start is pressed
 F:C41D ;                       own saved Y and return address and jumps to StageClearSkip,
 F:C41D ;                       which ends the whole StageClearSequence.
 F:F47C StageClearSkip
+
+# ---- player -------------------------------------------------------------------
+F:D10E HandleDpad            ; With no button held, runs idle animation timers. Left (also
+F:D10E ;                       with Down) calls WalkLeft, Right (also with Down) WalkRight.
+F:D364 WalkLeft              ; Steps the walk animation every 4 calls (unless jumping) and,
+F:D364 ;                       if CanMoveLeft allows, moves player_x 2 pixels left. Sets
+F:D364 ;                       player_facing = 1 and player_move_dir = 2.
+F:D397 WalkRight             ; Mirror of WalkLeft: player_facing = 0, player_move_dir = 1.
+F:D16A HandleButtons         ; B, on a new press with a projectile slot free, starts the
+F:D16A ;                       attack (attack_active) and sound effect 0 in slot 1. Then A,
+F:D16A ;                       on a new press when not already jumping (and $0577 is 0),
+F:D16A ;                       starts a jump and sound effect 1 in slot 0.
+F:D25D UpdateAttack          ; Every second frame while attack_active: shows pose 8 for two
+F:D25D ;                       steps, then calls SpawnProjectile and ends the attack.
+F:D1A7 SpawnProjectile       ; Fills the first free of three projectile slots with the
+F:D1A7 ;                       player's X, Y+8 and facing. Sets projectiles_full when none
+F:D1A7 ;                       was free.
+F:D2AD UpdateJump            ; While jumping: for jump_timer 0-11 moves the player up by
+F:D2AD ;                       JumpSpeed[timer] pixels, stopping at a ceiling (CanMoveUp) or at
+F:D2AD ;                       Y < $10; for 12-23 moves down the same way until CanMoveDown
+F:D2AD ;                       fails (landing, Y is then aligned); at 24 the jump ends.
+F:D9BD JumpSpeed             data:24 ; pixels per frame for each jump_timer value
+F:DF17 ApplyGravity          ; When not jumping and CanMoveDown allows, lets the player fall.
+F:DEC1 CanMoveLeft           ; Carry set if the column 8 pixels left of player_x is free.
+F:DECE CanMoveRight          ; Carry set if the column 16 pixels right of player_x is free.
+F:DEE9 CheckColumnFree       ; Tests four points 8 pixels apart going down from player_y at
+F:DEE9 ;                       X = $0574. Carry set when all four are passable.
+F:DF25 CanMoveDown
+F:DF2D CanMoveUp
+F:D09E UpdateProjectiles     ; For each active projectile: moves it with MoveProjectileX,
+F:D09E ;                       frees the slot when it leaves the screen, and draws it.
+F:D080 MoveProjectileX       ; X = projectile X, A = direction (0 = right). Moves it 4 pixels;
+F:D080 ;                       returns A = 1 once X reaches $F0 (going right) or drops below
+F:D080 ;                       $10 (going left), else A = 0.
+F:D045 DrawProjectile        ; A = slot. Writes its sprite (tile $0C, attributes 0) to the
+F:D045 ;                       OAM entry for that slot, or hides it (Y = $F8) when $0523 is set.
+F:D9E6 ProjectilePosPtrs     words:3 ; per slot: address of its Y/X pair
+F:D9EC ProjectileOamPtrs     words:3 ; per slot: its OAM entry
