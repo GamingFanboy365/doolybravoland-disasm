@@ -57,12 +57,13 @@ def main():
     rng = random.Random(args.seed)
     labels = os.path.join(HERE, "annotations", "labels.txt")
     ram = os.path.join(HERE, "annotations", "ram.txt")
+    entries = os.path.join(HERE, "annotations", "entries.txt")
     with tempfile.TemporaryDirectory() as tmp:
         for i in range(args.count):
             nbanks = rng.choice([16, 16, 8])
             path = os.path.join(tmp, f"rom{i}.nes")
             open(path, "wb").write(make_rom(rng, nbanks))
-            for ann in ((None, None), (labels, ram)):
+            for ann in ((None, None, None), (labels, ram, entries)):
                 if ann[0] and nbanks != 16:
                     continue
                 build.build(path, os.path.join(tmp, f"b{i}"), *ann, quiet=True)

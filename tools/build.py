@@ -31,9 +31,9 @@ def assemble(srcdir, out_name):
     return os.path.join(srcdir, out_name)
 
 
-def build(rom_path, outdir, labels, ram, quiet=False):
+def build(rom_path, outdir, labels, ram, entries=None, quiet=False):
     data = open(rom_path, "rb").read()
-    an = disasm.analyse(data, labels, ram)
+    an = disasm.analyse(data, labels, ram, entries)
     srcdir = os.path.join(outdir, "src")
     disasm.Writer(an).write(srcdir)
     out = assemble(srcdir, os.path.join(os.path.abspath(outdir), "dooly.nes"))
@@ -61,7 +61,8 @@ def main():
               file=sys.stderr)
     build(args.rom, args.out,
           os.path.join(HERE, "annotations", "labels.txt"),
-          os.path.join(HERE, "annotations", "ram.txt"))
+          os.path.join(HERE, "annotations", "ram.txt"),
+          os.path.join(HERE, "annotations", "entries.txt"))
 
 
 if __name__ == "__main__":

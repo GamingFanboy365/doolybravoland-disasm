@@ -13,12 +13,19 @@ kinds:
     code            an entry point: trace code from here
     data[:N]        N bytes (default 1) of data; never trace code into them
     words:N[:B]     N little-endian pointers; B = bank the pointers point
-                    into when they are below $C000 (default: own bank)
+                    into when they are below $C000 (default: own bank).
+                    B may be a comma list giving the bank of each entry,
+                    and F means "unknown, leave the value as a number".
     jumptable:N[:B] like words, but the pointers are code and get traced
 
 annotations/ram.txt names RAM (and other non-ROM) addresses:
 
     <addr>  <name>  [size]  [; comment]
+
+annotations/entries.txt lists extra code entry points, one <bank>:<addr> per
+line, without names. tools/trace.py writes it from addresses the game was
+seen executing that static tracing does not reach (code behind jump tables
+and pointers).
 
 Blank lines and lines starting with # are ignored everywhere.
 """
@@ -96,7 +103,11 @@ def load_labels(path):
             if len(k) > 1:
                 count = int(k[1], 0)
             if len(k) > 2:
-                tbank = int(k[2], 16)
+                tbank = [int(x, 16) for x in k[2].split(",")]
+                if len(tbank) == 1:
+                    tbank = tbank[0]
+                elif len(tbank) != count:
+                    raise ValueError(f"{where}: {count} entries but {len(tbank)} banks")
         labels.append(Label(bank, addr, name, kind, count, tbank, comment))
     return labels, comments
 
@@ -122,4 +133,21 @@ def load_ram(path):
         seen.add(name)
         size = int(parts[2], 0) if len(parts) > 2 else 1
         out.append(Ram(addr, name, size, comment))
+    return out
+
+
+def load_entries(path):
+    out = []
+    try:
+        lines = open(path, encoding="utf-8").read().splitlines()
+    except FileNotFoundError:
+        return out
+    for n, raw in enumerate(lines, 1):
+        body = raw.split("#", 1)[0].strip()
+        if not body:
+            continue
+        m = re.fullmatch(r"([0-9A-Fa-f]):([0-9A-Fa-f]{4})", body)
+        if not m:
+            raise ValueError(f"{path}:{n}: expected <bank>:<addr>")
+        out.append((int(m.group(1), 16), int(m.group(2), 16)))
     return out

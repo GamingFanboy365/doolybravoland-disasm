@@ -64,7 +64,8 @@ def main():
     args = ap.parse_args()
     an = disasm.analyse(open(args.rom, "rb").read(),
                         os.path.join(HERE, "annotations", "labels.txt"),
-                        os.path.join(HERE, "annotations", "ram.txt"))
+                        os.path.join(HERE, "annotations", "ram.txt"),
+                        os.path.join(HERE, "annotations", "entries.txt"))
     text = table(measure(an))
     if args.check:
         print(text)

@@ -100,8 +100,9 @@ class Insn:
 
 
 class Analysis:
-    def __init__(self, rom, labels=(), comments=None, ram=()):
+    def __init__(self, rom, labels=(), comments=None, ram=(), entries=()):
         self.rom = rom
+        self.entries_in = list(entries)
         self.labels_in = list(labels)
         self.comments = comments or {}
         self.ram = list(ram)
@@ -311,7 +312,7 @@ class Analysis:
                 for i in range(lab.count):
                     a = lab.addr + 2 * i
                     t = rom.byte(lab.bank, a) | rom.byte(lab.bank, a + 1) << 8
-                    tb = self._table_bank(lab.bank, tb_default, t)
+                    tb = self._table_bank(lab.bank, tb_default, t, i)
                     if tb is None:
                         continue
                     if lab.kind == "jumptable":
@@ -323,18 +324,47 @@ class Analysis:
             if lab.kind == "code":
                 entries.append((lab.bank, lab.addr))
                 self.want_label(lab.bank, lab.addr, "loc")
+        # Entry points seen executing go first so that no guessed path can
+        # claim their bytes.
+        seen = [(b, a) for b, a in self.entries_in
+                if b < rom.nbanks and rom.in_bank(b, a)]
+        for b, a in seen:
+            self.want_label(b, a, "loc")
+        self.trace(seen)
         self.trace(entries)
         return self
 
-    def _table_bank(self, bank, tb_default, t):
+    def _table_bank(self, bank, tb_default, t, i=0):
         rom = self.rom
+        if isinstance(tb_default, list):
+            tb_default = tb_default[i]
         if t >= 0xC000:
             return rom.fixed
-        if 0x8000 <= t < 0xC000 and tb_default != rom.fixed:
+        if 0x8000 <= t < 0xC000 and tb_default < rom.fixed:
             return tb_default
         return None
 
     # ---- naming ------------------------------------------------------------
+    def block_of(self, bank, addr):
+        """(name, offset) when addr lies inside a named data block or table
+        without being its first byte and has no name of its own."""
+        if (bank, addr) in self.names:
+            return None
+        for lab in self.labels_in:
+            if lab.bank != bank or lab.kind not in ("data", "words", "jumptable"):
+                continue
+            size = lab.count * (1 if lab.kind == "data" else 2)
+            if lab.addr < addr < lab.addr + size:
+                return lab.name, addr - lab.addr
+        return None
+
+    def ref_name(self, bank, addr):
+        """Text used to refer to an address in an operand."""
+        blk = self.block_of(bank, addr)
+        if blk:
+            return f"{blk[0]}+{blk[1]}"
+        return self.label_name(bank, addr)
+
     def label_name(self, bank, addr):
         key = (bank, addr)
         if key in self.names:
@@ -376,7 +406,7 @@ class Writer:
         tb = self.an.resolve_bank(bank, cur, addr)
         if tb is None:
             return None
-        return self.an.label_name(tb, addr)
+        return self.an.ref_name(tb, addr)
 
     def operand_text(self, bank, ins):
         m, mode, v = ins.mnem, ins.mode, ins.operand
@@ -388,7 +418,7 @@ class Writer:
         if mode == "imm":
             return f"#${v:02X}"
         if mode == "rel":
-            return self.an.label_name(bank, ins.target())
+            return self.an.ref_name(bank, ins.target())
         if mode in ("zp", "zpx", "zpy", "izx", "izy"):
             s = self.sym(bank, v) or f"${v:02X}"
             return {"zp": s, "zpx": f"{s},x", "zpy": f"{s},y",
@@ -417,7 +447,7 @@ class Writer:
         out.append("")
         out.append(f'.segment "BANK{bank:02X}"')
         out.append("")
-        keys = an.all_label_keys()
+        keys = {k for k in an.all_label_keys() if not an.block_of(*k)}
         # labels that land in the middle of an instruction
         mid = {}
         for (b, a) in keys:
@@ -457,10 +487,14 @@ class Writer:
                 count, tbd = an.tables[key]
                 for i in range(count):
                     a = addr + 2 * i
+                    if i and (bank, a) in keys:
+                        out.append(f"{an.label_name(bank, a)}:")
                     t = rom.byte(bank, a) | rom.byte(bank, a + 1) << 8
-                    tb = an._table_bank(bank, tbd, t)
-                    s = an.label_name(tb, t) if tb is not None else None
+                    tb = an._table_bank(bank, tbd, t, i)
+                    s = an.ref_name(tb, t) if tb is not None else None
                     out.append(f"        .word {s or f'${t:04X}':<64} ; {a:04X}")
+                    if (bank, a + 1) in keys:
+                        out.append(f"{an.label_name(bank, a + 1)} := * - 1")
                 off += count * 2
                 continue
             k = an.kind[bank][off]
@@ -524,11 +558,12 @@ class Writer:
                 fh.write(text)
 
 
-def analyse(rom_bytes, labels_path=None, ram_path=None):
+def analyse(rom_bytes, labels_path=None, ram_path=None, entries_path=None):
     rom = Rom(rom_bytes)
     labels, comments = annotations.load_labels(labels_path) if labels_path else ([], {})
     ram = annotations.load_ram(ram_path) if ram_path else []
-    return Analysis(rom, labels, comments, ram).run()
+    entries = annotations.load_entries(entries_path) if entries_path else []
+    return Analysis(rom, labels, comments, ram, entries).run()
 
 
 def main():
@@ -538,9 +573,10 @@ def main():
     ap.add_argument("outdir")
     ap.add_argument("--labels", default=os.path.join(here, "annotations", "labels.txt"))
     ap.add_argument("--ram", default=os.path.join(here, "annotations", "ram.txt"))
+    ap.add_argument("--entries", default=os.path.join(here, "annotations", "entries.txt"))
     args = ap.parse_args()
     data = open(args.rom, "rb").read()
-    an = analyse(data, args.labels, args.ram)
+    an = analyse(data, args.labels, args.ram, args.entries)
     Writer(an).write(args.outdir)
 
 
