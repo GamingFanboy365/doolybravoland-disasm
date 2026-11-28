@@ -225,3 +225,35 @@ F:C87B ;                       frame for 8 frames, then drops 4 px a frame. At Y
 F:C87B ;                       life and redraws the HUD.
 F:C913 UpdateHud             ; When hud_dirty is set: clears it and redraws the life and
 F:C913 ;                       health icons from lives and health.
+
+# ---- player sprite --------------------------------------------------------------
+F:D3CA UpdatePlayerSprite    ; Starts the death sequence when the player is below Y $C0 and
+F:D3CA ;                       not jumping (fell off the bottom). Clamps player_x to $10-$E0
+F:D3CA ;                       (to $80 while $05B2 is 1), then writes the 12 player sprites
+F:D3CA ;                       (3 wide, 4 high) to OAM entries 0-11: positions, tile order
+F:D3CA ;                       for the facing, and attributes (horizontal flip when facing
+F:D3CA ;                       left). When player_blink is set the sprites are hidden.
+F:D43A SetPlayerSpriteX
+F:D453 SetPlayerSpriteY
+F:D476 SetPlayerSpriteTiles
+F:D49B SetPlayerSpriteAttrs
+F:D995 PlayerTileOrders      words:2 ; by player_facing: order of the 12 tiles
+F:D999 PlayerTileOrderRight  data:12
+F:D9A5 PlayerTileOrderLeft   data:12 ; columns swapped, for the flipped sprites
+F:D7A1 GetPoseTiles          ; Sets pose_tiles to the 192-byte tile block for player_pose.
+F:D7B5 UploadPoseTilesFirst  ; On frames where frame_parity is 1: queues the first 96 bytes
+F:D7B5 ;                       of the pose's tiles (bank $0D) for PPU $1000 in vram_buffer.
+F:D806 UploadPoseTilesSecond ; On the other frames: the last 96 bytes, for PPU $1060.
+F:D9D5 PoseGraphic           data:17 ; player_pose -> tile block number
+F:D9F2 PoseTileBlocks        words:15:D ; tile block number -> address in bank $0D
+
+# ---- scrolling ------------------------------------------------------------------
+# The stages only scroll to the right.
+F:CC08 RequestScroll         ; When the player walks right at X >= $80, sets scroll_request
+F:CC08 ;                       to 1 unless $D73E reports that the scroll cannot continue.
+F:CC08 ;                       Walking left never scrolls.
+F:CD71 ScrollRight           ; With scroll_request 1 or 2: two ScrollOnePixel calls, then holds
+F:CD71 ;                       the player at X $80. Always clears scroll_request.
+F:CD94 ScrollOnePixel        ; If CanMoveRight allows, scroll_x += 1 and scrolled_this_frame
+F:CD94 ;                       is set. On every 8th pixel, and when scroll_x wraps to 0, it
+F:CD94 ;                       runs the code that draws the next column of the stage.

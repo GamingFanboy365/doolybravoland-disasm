@@ -2,6 +2,7 @@
 00   ppuctrl_shadow        ; last value meant for $2000; the NMI rewrites PPUCTRL from it
 01   ppumask_shadow        ; last value meant for $2001; the NMI rewrites PPUMASK from it
 1B   ppu_copy_src      2   ; source pointer used by PpuCopyBlock
+1D   pose_tiles        2   ; source of the current player pose's tiles (bank $0D)
 33   joy_buttons           ; controller state from ReadJoypad (A=$80 B=$40 Sel=$20 Start=$10 U D L R)
 35   joy_temp              ; scratch byte used by ReadJoypad
 80   song_header       2   ; pointer to the current song's header
@@ -23,10 +24,12 @@ B7   sfx_slot              ; the slot StepSoundEffect plays (the last one starte
 0500 scroll_x              ; written to PPUSCROLL every NMI
 0501 scroll_y              ; written to PPUSCROLL every NMI
 0503 scene_index            ; selects palette, song and other per-scene tables
+050A scroll_request        ; set by RequestScroll; ScrollRight acts on it and clears it
 050F walk_anim_timer       ; counts down 4 calls between walk animation steps
 0510 player_pose           ; animation frame/pose shown for the player
 0511 player_facing         ; 1 = facing left, 0 = facing right
 0512 player_x
+0513 player_attr           ; sprite attributes for the player (palette); flip is added by facing
 0514 player_y
 0515 jumping               ; nonzero during a jump
 0516 jump_timer            ; frames into the jump (0-23)
@@ -54,18 +57,21 @@ B7   sfx_slot              ; the slot StepSoundEffect plays (the last one starte
 0573 ppu_copy_dest_hi
 0574 ppu_copy_pages        ; number of chunks PpuCopyBlock sends (the collision checks reuse it for an X coordinate)
 0575 ppu_copy_first_count  ; size of PpuCopyBlock's first chunk (0 = 256)
+05B2 scrolled_this_frame   ; set by ScrollOnePixel; keeps the player at X <= $80
 05C8 player_hurt           ; set when an object touches the player; HandlePlayerHurt acts on it
 05C9 player_dying          ; nonzero while the death sequence runs
 05CA health                ; starts at 3; item $41 adds one (up to 5); 0 starts the death sequence
 05CB lives                 ; starts at 3; item $42 adds one (up to 6); UpdatePlayerDeath takes one; 0 = game over
 05CC hurt_timer            ; frames of flashing left after a hit
 05E1 death_rise_count      ; frames the player has risen in the death sequence (up to 8)
+05EA player_blink          ; set for one frame to hide the player (flashing)
 05E2 stages_cleared        ; bit n set = stage n cleared; the map refuses cleared stages
 05E3 pause_toggle          ; counts Start presses in the pause check; odd = paused
 05E4 freeze_active         ; item $44: objects keep their positions while set
 05E5 invincible            ; item $45: object contact is ignored while set
 05E6 freeze_timer      2   ; $05E6 = passes/256, $05E7 = passes; counted down in the main loop
 05E8 invincible_timer  2   ; $05E8 = passes/256, $05E9 = passes
+05EC frame_parity          ; flips between 0 and 1 every main-loop pass
 05F8 nmi_count             ; incremented by every NMI
 05F9 hud_dirty             ; nonzero: the HUD is redrawn (see $C913) and this is cleared
 0632 aux_type          8 ; second object list: type per slot, 0 = free (see SpawnAuxObject)
