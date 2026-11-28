@@ -1,0 +1,52 @@
+# ROM labels. Format: see tools/annotations.py.
+# Only names that have been checked against the code go here.
+
+# ---- CPU vectors and top level (fixed bank) ---------------------------------
+F:C000 IrqHandler            ; IRQ/BRK vector target: a lone RTI. The game never uses IRQs.
+F:C001 Reset                 ; Reset vector. Waits for two vblanks, blanks the screen,
+F:C001 ;                       clears $0200-$07FF, selects PRG bank 1, then initialises
+F:C001 ;                       video, sprites and sound before entering the game loop.
+F:C343 Nmi                   ; NMI handler, runs every vblank.
+F:C343 ;                       Copies the OAM buffer at $0200 by DMA, flushes the VRAM
+F:C343 ;                       update buffer at $0300 when vram_buffer_ready is set, writes
+F:C343 ;                       the scroll registers and runs the sound driver.
+
+# ---- init helpers ---------------------------------------------------------
+F:C32A ClearRam0200          ; Zeroes $0200-$07FF (six pages). $0000-$01FF are left alone.
+F:CC96 ClearOamAndObjects    ; Moves all 64 sprites off-screen (Y=$F8), sends the OAM buffer
+F:CC96 ;                       by DMA, and zeroes six 9-entry arrays at $055E,$0540,$054A,
+F:CC96 ;                       $0632,$063B,$0644 plus $0519-$051C.
+F:CCE1 ClearNametables       ; Blanks rendering, then fills nametables $2000 and $2400 with
+F:CCE1 ;                       tile 0 and attribute 0 and resets the X scroll.
+F:CCFB ClearNametable2400    ; The second half of ClearNametables on its own.
+F:CD2E FillNametable         ; Writes A to the 960 tile bytes at the current PPU address, then
+F:CD2E ;                       0 to the 64 attribute bytes after them.
+F:D4BA DelayX                ; Busy-waits X*256 inner loop iterations.
+
+# ---- PPU transfer ---------------------------------------------------------
+F:C3D4 PpuCopyBlock          ; Copies bytes from (Y:X) in CPU space to PPU address
+F:C3D4 ;                       ppu_copy_dest_hi/lo with rendering off. ppu_copy_pages
+F:C3D4 ;                       chunks are sent; the first is ppu_copy_first_count bytes
+F:C3D4 ;                       (0 = 256) and every later one is 256. The caller selects the
+F:C3D4 ;                       source bank first.
+F:C9CC BankedPpuCopyBlock    ; Selects PRG bank A, calls PpuCopyBlock, then restores the bank
+F:C9CC ;                       recorded in cur_prg_bank.
+F:D4E6 LoadPalette           ; Looks up a palette pointer by scene_index in the table at $D8BB
+F:D4E6 ;                       and writes 33 entries to $3F21 down to $3F01, setting the
+F:D4E6 ;                       address before each byte. $3F20/$3F21 mirror $3F00/$3F01.
+
+# ---- input ----------------------------------------------------------------
+F:D4C5 ReadJoypad            ; Strobes the controller port and shifts 8 buttons into
+F:D4C5 ;                       joy_buttons, first button read ending up in bit 7. Bits 0 and
+F:D4C5 ;                       1 of $4016 are ORed, so either the standard or an expansion-port
+F:D4C5 ;                       controller works.
+F:D4E3 GetJoypad             ; Returns joy_buttons in A.
+
+# ---- sound ----------------------------------------------------------------
+F:CD49 SilenceApu            ; Mutes both pulse channels, the triangle and the noise channel
+F:CD49 ;                       and disables all channels in $4015.
+F:F4AF SoundStartSong        ; When sound_state is 0: enables channels, zeroes the driver
+F:F4AF ;                       variables at $80-$A2 and sets sound_state to 1.
+F:F596 SoundUpdate           ; Called from Nmi. Silences the APU when sound_state is $FF,
+F:F596 ;                       otherwise steps the three tonal channels, and the fourth
+F:F596 ;                       channel only when song_id is 8.
