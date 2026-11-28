@@ -203,3 +203,25 @@ F:D045 DrawProjectile        ; A = slot. Writes its sprite (tile $0C, attributes
 F:D045 ;                       OAM entry for that slot, or hides it (Y = $F8) when $0523 is set.
 F:D9E6 ProjectilePosPtrs     words:3 ; per slot: address of its Y/X pair
 F:D9EC ProjectileOamPtrs     words:3 ; per slot: its OAM entry
+
+# ---- damage, items -------------------------------------------------------------
+F:E256 CheckPlayerObjectHit  ; Run per object from ObjectHandlerDone. Skipped while the
+F:E256 ;                       player is invincible or already hurt. Types $38-$40 never
+F:E256 ;                       touch the player. On overlap, types $41-$45 are collected
+F:E256 ;                       (CollectItem); any other type sets player_hurt.
+F:E288 SetPlayerHitbox       ; Box X = player_x+8..+16, Y = player_y+8..+32 into $056D-$0570.
+F:E2AA TestObjectHit
+F:C4A1 BoxesOverlap          ; Carry set when the object's box overlaps the player's.
+F:E1DF CollectItem           ; A = item type. Ends any running freeze or invincibility, then:
+F:E1DF ;                       $41 health +1 (to 5), $42 lives +1 (to 6), $43 removes every
+F:E1DF ;                       object of type below $38 except $3A, $44 starts a freeze,
+F:E1DF ;                       $45 starts invincibility (each lasts 256 main-loop passes).
+F:C817 HandlePlayerHurt      ; When player_hurt is set and no hurt timer runs: takes one
+F:C817 ;                       health and flashes the player for 32 frames (HurtFlashPoses).
+F:C817 ;                       At 0 health starts the death sequence (player_dying).
+F:C877 HurtFlashPoses        data:4
+F:C87B UpdatePlayerDeath     ; While player_dying: stops the music, raises the player 2 px a
+F:C87B ;                       frame for 8 frames, then drops 4 px a frame. At Y >= $D0 takes a
+F:C87B ;                       life and redraws the HUD.
+F:C913 UpdateHud             ; When hud_dirty is set: clears it and redraws the life and
+F:C913 ;                       health icons from lives and health.

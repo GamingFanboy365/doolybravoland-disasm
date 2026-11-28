@@ -533,9 +533,11 @@ class Writer:
         out.append("")
         for r in sorted(self.an.ram, key=lambda r: r.addr):
             w = 2 if r.addr < 0x100 else 4
-            c = f"   ; {r.comment}" if r.comment else ""
-            sz = f" ({r.size} bytes)" if r.size > 1 else ""
-            out.append(f"{r.name:<24} = ${r.addr:0{w}X}{c}{sz}")
+            notes = [r.comment] if r.comment else []
+            if r.size > 1:
+                notes.append(f"({r.size} bytes)")
+            c = "   ; " + " ".join(notes) if notes else ""
+            out.append(f"{r.name:<24} = ${r.addr:0{w}X}{c}")
         return "\n".join(out) + "\n"
 
     def write(self, outdir):
