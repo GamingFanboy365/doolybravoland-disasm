@@ -301,7 +301,7 @@ class Analysis:
                 for i in range(lab.count):
                     if rom.in_bank(lab.bank, lab.addr + i):
                         self.forced_data[lab.bank][lab.addr + i - rom.base(lab.bank)] = 1
-            elif lab.kind in ("words", "jumptable"):
+            elif lab.kind in ("words", "jumptable", "handlers"):
                 n = lab.count * 2
                 if not rom.in_bank(lab.bank, lab.addr + n - 1):
                     raise ValueError(f"table {lab.name} runs past its bank")
@@ -315,9 +315,11 @@ class Analysis:
                     tb = self._table_bank(lab.bank, tb_default, t, i)
                     if tb is None:
                         continue
-                    if lab.kind == "jumptable":
+                    if lab.kind == "jumptable" or (lab.kind == "handlers" and tb == rom.fixed):
                         self.want_label(tb, t, "loc")
                         entries.append((tb, t))
+                    elif lab.kind == "handlers":
+                        pass        # named only if found as code some other way
                     else:
                         self.want_label(tb, t, "dat")
         for lab in self.labels_in:
@@ -351,7 +353,7 @@ class Analysis:
         if (bank, addr) in self.names:
             return None
         for lab in self.labels_in:
-            if lab.bank != bank or lab.kind not in ("data", "words", "jumptable"):
+            if lab.bank != bank or lab.kind not in ("data", "words", "jumptable", "handlers"):
                 continue
             size = lab.count * (1 if lab.kind == "data" else 2)
             if lab.addr < addr < lab.addr + size:

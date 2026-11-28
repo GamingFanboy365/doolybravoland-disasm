@@ -100,3 +100,37 @@ F:E49D ;                       next slot.
 F:C9E8 GameOver              ; Reached from the main loop when lives is 0: sets scene_index
 F:C9E8 ;                       11, loads its palette and tiles (from banks $0D and $03) and
 F:C9E8 ;                       shows the screen.
+
+# ---- second object list ------------------------------------------------------
+# Eight more slots, separate from the main objects, with handlers in the fixed
+# bank. Stage code adds entries with SpawnAuxObject (types 1-9 are used).
+F:EC60 SpawnAuxObject        ; A = type. Puts a new entry in a free slot of aux_type.
+F:ECBF UpdateAuxObjects      ; Runs the handler for each of the 8 slots whose aux_type is set.
+F:ECEA RunAuxObjectHandler   ; Jumps through AuxObjectHandlers with the type in $07AB.
+F:F896 AuxObjectHandlers     jumptable:10 ; entry 0 (empty slot) is never used; points at an RTS
+
+# ---- end-of-stage sequence ------------------------------------------------------
+F:F41C StageClearSequence    ; Called by each stage bank when its stage ends, with $07BA =
+F:F41C ;                       stage set (bank 7 also uses 8). Clears the screen, then runs
+F:F41C ;                       the per-set routine from StageClearHandlers every frame; that
+F:F41C ;                       routine comes back to StageClearFrameDone, or returns (RTS)
+F:F41C ;                       to the stage bank when it is finished.
+F:EEF0 RunStageClearHandler
+F:F444 StageClearFrameDone   ; First time through: restores the PPU registers, starts song 9
+F:F444 ;                       (not for set 8) and fades in; afterwards just loops.
+F:FF80 StageClearHandlers    jumptable:9:1,2,3,4,5,6,7,8,7 ; entry n is code in the bank of set n
+
+# Object handler tables: one per stage bank, indexed by obj_type (UpdateObjects).
+# Entries 58 and 65-69 point into the fixed bank in every stage bank.
+1:A046 ObjectHandlers1      handlers:70
+2:A046 ObjectHandlers2      handlers:70
+3:A046 ObjectHandlers3      handlers:70
+4:A046 ObjectHandlers4      handlers:70
+5:A046 ObjectHandlers5      handlers:70
+6:A046 ObjectHandlers6      handlers:70
+7:A046 ObjectHandlers7      handlers:70
+8:A046 ObjectHandlers8      handlers:70
+F:C41D StageClearWait        ; Waits Y*256 controller polls. If Start is pressed it drops its
+F:C41D ;                       own saved Y and return address and jumps to StageClearSkip,
+F:C41D ;                       which ends the whole StageClearSequence.
+F:F47C StageClearSkip

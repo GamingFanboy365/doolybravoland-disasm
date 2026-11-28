@@ -80,12 +80,12 @@ reach everything that ran. The list only holds addresses.
 <!-- progress:start -->
 | Measure | Done | Total | % |
 |---|---:|---:|---:|
-| Subroutines (JSR targets) named | 20 | 255 | 7.8% |
-| Code labels named | 26 | 932 | 2.8% |
-| Data labels named | 12 | 91 | 13.2% |
-| RAM addresses named | 39 | 338 | 11.5% |
-| Data blocks/tables described | 12 | - | - |
-| PRG bytes traced as code | 17183 | 262144 | 6.6% |
+| Subroutines (JSR targets) named | 25 | 274 | 9.1% |
+| Code labels named | 34 | 1000 | 3.4% |
+| Data labels named | 14 | 94 | 14.9% |
+| RAM addresses named | 41 | 345 | 11.9% |
+| Data blocks/tables described | 22 | - | - |
+| PRG bytes traced as code | 18332 | 262144 | 7.0% |
 
 Measured by `tools/progress.py`; do not edit by hand.
 <!-- progress:end -->

@@ -17,6 +17,9 @@ kinds:
                     B may be a comma list giving the bank of each entry,
                     and F means "unknown, leave the value as a number".
     jumptable:N[:B] like words, but the pointers are code and get traced
+    handlers:N      code pointers that are only valid for some entries: targets
+                    in the fixed bank are traced; targets in the table's own
+                    bank get a name only if they are found as code otherwise
 
 annotations/ram.txt names RAM (and other non-ROM) addresses:
 
@@ -98,7 +101,7 @@ def load_labels(path):
         if len(parts) > 2:
             k = parts[2].split(":")
             kind = k[0]
-            if kind not in ("code", "data", "words", "jumptable"):
+            if kind not in ("code", "data", "words", "jumptable", "handlers"):
                 raise ValueError(f"{where}: unknown kind {kind}")
             if len(k) > 1:
                 count = int(k[1], 0)

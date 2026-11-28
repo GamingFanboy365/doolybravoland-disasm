@@ -36,23 +36,38 @@ So banks 1-8 each belong to one stage set. Every frame, `RunStageHandler`
 jumps through `StageHandlerTable`, whose entry *n* is code in bank *n*+1.
 Running the game confirms all eight targets.
 
+## End of a stage
+
+When a stage is finished, its bank copies tiles from bank 0, sets
+`stage_clear_id` to its stage set and calls `StageClearSequence`. That clears
+the screen and then jumps through the fixed bank's `StageClearHandlers` table,
+whose entry *n* is code in the bank of set *n* (bank 7 also has entry 8).
+That routine jumps back to `StageClearFrameDone`, which loops round to it
+again; the first time through it also restores the display and starts song 9
+(not for entry 8). The routine finishes with an RTS, which returns to the
+stage bank. Pressing Start during one of its waits (`StageClearWait`) skips
+straight to that return. In bank 1, for example, the code then sets bit 4 of
+`stages_cleared` and makes the main loop go back to the map.
+
 ## Layout shared by banks 1-8
 
 Banks 1-8 are byte-identical at `$A000-$A02C` and `$A040-$A0B5`.
 
 - `$A000`: one byte per object type, added up by the code at `$E437`.
-- `$A046`: the object handler pointer table used by `UpdateObjects`.
-  It is the same in every stage bank, but the code at the addresses it names
-  is different in each bank. Only entries for objects that actually appear in
-  a stage point at real code in that stage's bank, so the table cannot be
-  traced statically. The handlers found so far come from running the game
-  (`annotations/entries.txt`).
+- `$A046`: the object handler pointer table used by `UpdateObjects`
+  (`ObjectHandlers1`-`ObjectHandlers8`, 70 entries indexed by `obj_type`).
+  Most entries are the same in every stage bank, but the code at the
+  addresses they name differs per bank. Only entries for objects that appear
+  in a stage point at real code in that stage's bank, so those cannot be
+  traced statically; the ones found so far come from running the game
+  (`annotations/entries.txt`). Entries 58 and 65-69 point into the fixed
+  bank in all eight tables.
 
 ## Other banks
 
 | Bank | Use seen in the code |
 |---|---|
-| 0 | not referenced by any code found so far |
+| 0 | tiles: every stage bank copies two blocks from it just before `StageClearSequence` |
 | 3 | also a tile source: `GameOver` copies tiles from `$B000` |
 | 9, 10 | background tiles for stage sets |
 | 11, 12 | further tiles for stage sets |

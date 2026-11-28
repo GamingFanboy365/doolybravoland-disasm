@@ -33,7 +33,7 @@ def measure(an):
         ram_named.update(range(r.addr, r.addr + r.size))
     ram = {a for a in an.ram_refs if a < 0x0800}
     code_bytes = sum(1 for b in range(rom.nbanks) for k in an.kind[b] if k)
-    blocks = [lab for lab in an.labels_in if lab.kind in ("data", "words", "jumptable")]
+    blocks = [lab for lab in an.labels_in if lab.kind in ("data", "words", "jumptable", "handlers")]
     total = rom.nbanks * disasm.BANK_SIZE
     return [
         ("Subroutines (JSR targets) named", len(subs & named), len(subs)),
