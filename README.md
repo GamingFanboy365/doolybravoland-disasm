@@ -49,35 +49,52 @@ needs the game.
 | `tools/disasm.py` | Traces code from the vectors and annotated entry points, follows bank switches, and writes ca65 source |
 | `tools/build.py` | Runs the disassembler, assembles, links and compares |
 | `tools/selftest.py` | ROM-free round-trip test |
+| `tools/trace.py` | Runs the ROM in a minimal NES model and records which code executes, to find code behind jump tables |
 | `tools/progress.py` | Measures how much is named and updates the table below |
 | `annotations/labels.txt` | Names, kinds and comments for ROM addresses |
 | `annotations/ram.txt` | Names for RAM addresses |
-| `docs/` | Notes on the cartridge and on how the game works |
+| `annotations/entries.txt` | Code entry points seen executing that static tracing cannot reach |
+| `docs/` | Notes on the cartridge (`hardware.md`) and on stages and banks (`stages.md`) |
 
 Labels the tools generate themselves are named by address: `sub_XXXX` for
 subroutines, `loc_XXXX` for other code, `dat_XXXX` for data, with the bank
 number in front for the switchable banks (`sub_01_A793`). A name only goes
 into `annotations/` once the code has been read and it is known to be right.
 
+## Finding more code
+
+Much of the game's code is reached only through pointer tables whose target
+depends on which bank is mapped at run time. `tools/trace.py` runs the ROM
+(CPU, bank register, a stub PPU and one controller; no picture or sound) and
+logs every instruction it executes together with its bank:
+
+```bash
+python3 tools/trace.py baserom.nes --frames 3000 --input "200:- 5:S 100:- 5:S" --entries annotations/entries.txt
+```
+
+`--entries` adds the fewest entry points needed for the static tracer to
+reach everything that ran. The list only holds addresses.
+
 ## Progress
 
 <!-- progress:start -->
 | Measure | Done | Total | % |
 |---|---:|---:|---:|
-| Subroutines (JSR targets) named | 14 | 160 | 8.8% |
-| Code labels named | 17 | 574 | 3.0% |
-| Data labels named | 0 | 64 | 0.0% |
-| RAM addresses named | 34 | 313 | 10.9% |
-| Data blocks/tables described | 0 | - | - |
-| PRG bytes traced as code | 10573 | 262144 | 4.0% |
+| Subroutines (JSR targets) named | 20 | 255 | 7.8% |
+| Code labels named | 26 | 932 | 2.8% |
+| Data labels named | 12 | 91 | 13.2% |
+| RAM addresses named | 39 | 338 | 11.5% |
+| Data blocks/tables described | 12 | - | - |
+| PRG bytes traced as code | 17183 | 262144 | 6.6% |
 
 Measured by `tools/progress.py`; do not edit by hand.
 <!-- progress:end -->
 
 ## To do
 
-- Find the code reached only through jump tables and pointers (four indirect
-  `jmp`s in the fixed bank) and describe those tables.
+- Run the game further (later parts of stages, the ending) to reach the
+  remaining handler code, and describe the tables behind the indirect `jmp`s
+  at `$E49A`, `$ECFA` and `$EF00`.
 - Identify what each switchable bank holds (graphics, maps, text, code).
 - Name the object/actor system, the sound driver data formats and the scene
   sequence driven by `scene_index`.

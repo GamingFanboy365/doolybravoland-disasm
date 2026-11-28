@@ -50,3 +50,53 @@ F:F4AF ;                       variables at $80-$A2 and sets sound_state to 1.
 F:F596 SoundUpdate           ; Called from Nmi. Silences the APU when sound_state is $FF,
 F:F596 ;                       otherwise steps the three tonal channels, and the fourth
 F:F596 ;                       channel only when song_id is 8.
+
+# ---- stages ----------------------------------------------------------------
+# The world map offers stages 0-7. Each stage uses one of eight "stage sets":
+# StageSetOfStage maps stage -> set. Set n keeps its code and level data in
+# PRG bank n+1, its background tiles in bank 9 or 10 and other tiles in bank
+# 11 or 12 (see LoadStageGraphics).
+F:E601 WorldMap              ; Stage-select map (scene_index 9, song $0C). Left/Right/Select
+F:E601 ;                       move the cursor through stages 0-7 with wraparound; Start
+F:E601 ;                       enters the stage unless its bit in stages_cleared is set.
+F:E601 ;                       Stage 7 also needs stages_cleared = $7F (all others done).
+F:E71D StageTitleText        words:8 ; per stage: pointer to the string DrawBigCharacters shows
+F:E9A0 LoadStageGraphics     ; Loads tile data for the current stage's set, then makes bank
+F:E9A0 ;                       set+1 the current PRG bank (cur_prg_bank) and loads the palette.
+F:E9EE StageSetOfStage       data:8 ; stage number -> stage set 0-7
+F:E9F6 StageSetChrSrcHi      data:8
+F:E9FE StageSetChrSrcLo      data:8
+F:EA26 StageSetBgChrSrcHi    data:8 ; high byte of the 4 KiB background tile block
+F:EA2E StageSetBgChrBank     data:8 ; bank holding that block (9 or 10)
+F:EA36 StageSetChrBank       data:8 ; bank holding the first block (11 or 12)
+F:EA86 LoadBgChrAndSetBank   ; Copies 4 KiB of tiles from bank $056E, address Y:00, to PPU
+F:EA86 ;                       $0000, then falls into SetStageBank.
+F:EA9F SetStageBank          ; Selects bank $0570, records it in cur_prg_bank, loads palette.
+F:C958 RunStageHandler       ; Jumps through StageHandlerTable to the current stage set's
+F:C958 ;                       handler in its own bank.
+F:C96D StageHandlerTable     jumptable:8:1,2,3,4,5,6,7,8 ; entry n is code in bank n+1
+
+# ---- text -------------------------------------------------------------------
+F:DCF9 DrawBigCharacters     ; Draws a string of 16x16 characters. The string (pointer in
+F:DCF9 ;                       $2D, read with bank 1 selected) is 8 bytes per character -
+F:DCF9 ;                       four [half, tile] pairs naming 8x8 tiles in bank $0E ($A000
+F:DCF9 ;                       half when 0, $B000 half otherwise) - ended by $FF. The tiles
+F:DCF9 ;                       go to CHR-RAM from $0010 on through vram_buffer, then a
+F:DCF9 ;                       2-row block of tile numbers is written at nametable address
+F:DCF9 ;                       $056D/$056E. Restores bank $0570 afterwards.
+F:EA06 StageSetChrPages      data:8 ; PpuCopyBlock parameters for LoadStageGraphics' first copy
+F:EA0E StageSetChrFirstCount data:8
+F:EA16 StageSetChrDestHi     data:8
+F:EA1E StageSetChrDestLo     data:8
+
+# ---- objects ----------------------------------------------------------------
+F:E467 UpdateObjects         ; For each of the 9 object slots with a nonzero obj_type, takes
+F:E467 ;                       a handler pointer from the table at $A046 in the current stage
+F:E467 ;                       bank (entry obj_type) and jumps to it. Handlers come back with
+F:E467 ;                       JMP ObjectHandlerDone. Stage banks 1-8 all carry the same
+F:E467 ;                       pointer table, but the code it points at differs per bank.
+F:E49D ObjectHandlerDone     ; Common tail run after each object handler; moves on to the
+F:E49D ;                       next slot.
+F:C9E8 GameOver              ; Reached from the main loop when lives is 0: sets scene_index
+F:C9E8 ;                       11, loads its palette and tiles (from banks $0D and $03) and
+F:C9E8 ;                       shows the screen.

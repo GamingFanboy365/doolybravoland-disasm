@@ -1,0 +1,61 @@
+# Stages, banks and the per-stage code
+
+Everything here was read from the code (routine names refer to
+`annotations/labels.txt`) and checked by running the game in `tools/trace.py`.
+
+## Flow
+
+`scene_index` (`$0503`) says what is running. Values seen so far:
+
+| Value | What runs |
+|---|---|
+| 0-7 | a stage; the number is the stage picked on the map |
+| 9 | the world map (`WorldMap`) |
+| 10 | set briefly while a stage is entered, only so `LoadPalette` loads palette 10 |
+| 11 | the game-over screen (`GameOver`), entered when `lives` reaches 0 |
+
+On the map the cursor moves through stages 0-7. A cleared stage is marked in
+`stages_cleared` and cannot be entered again. Stage 7 opens only when the
+other seven are cleared (`stages_cleared` = `$7F`). After Start, the stage's
+title is drawn with `DrawBigCharacters` from the string `StageTitleText`
+points to.
+
+## Stage sets and PRG banks
+
+`StageSetOfStage` turns a stage number into a *stage set* 0-7.
+The set picks:
+
+- the song (`song_id` is set from it when a stage starts),
+- tile data: a block from bank 11 or 12 (`StageSetChrBank` and the tables
+  after it) and 4 KiB of background tiles from bank 9 or 10
+  (`StageSetBgChrBank`, `StageSetBgChrSrcHi`),
+- the stage's own PRG bank: set *n* runs with bank *n*+1 mapped at `$8000`
+  (`SetStageBank` stores it to `$8000` and `cur_prg_bank`).
+
+So banks 1-8 each belong to one stage set. Every frame, `RunStageHandler`
+jumps through `StageHandlerTable`, whose entry *n* is code in bank *n*+1.
+Running the game confirms all eight targets.
+
+## Layout shared by banks 1-8
+
+Banks 1-8 are byte-identical at `$A000-$A02C` and `$A040-$A0B5`.
+
+- `$A000`: one byte per object type, added up by the code at `$E437`.
+- `$A046`: the object handler pointer table used by `UpdateObjects`.
+  It is the same in every stage bank, but the code at the addresses it names
+  is different in each bank. Only entries for objects that actually appear in
+  a stage point at real code in that stage's bank, so the table cannot be
+  traced statically. The handlers found so far come from running the game
+  (`annotations/entries.txt`).
+
+## Other banks
+
+| Bank | Use seen in the code |
+|---|---|
+| 0 | not referenced by any code found so far |
+| 3 | also a tile source: `GameOver` copies tiles from `$B000` |
+| 9, 10 | background tiles for stage sets |
+| 11, 12 | further tiles for stage sets |
+| 13 | tiles copied during setup (`$8B40`, `$8F60`, `$8EE0`, ...) |
+| 14 | tiles copied during reset and for the map, and the 16x16 character tiles used by `DrawBigCharacters` |
+| 15 | fixed bank: all shared code |

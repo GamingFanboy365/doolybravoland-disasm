@@ -13,9 +13,14 @@ A4   sound_state           ; 0 = start song, 1 = playing, $FF = silent
 0503 scene_index            ; selects palette, song and other per-scene tables
 0527 vram_buffer_ready     ; nonzero: the NMI flushes vram_buffer, then clears this
 0529 cur_prg_bank          ; copy of the last bank number written to $8000 that should be restored
+055E obj_type          9 ; per object slot: type, 0 = empty slot
+0568 cur_obj_slot          ; slot UpdateObjects is working on; handlers read it into X
 0572 ppu_copy_dest_lo
 0573 ppu_copy_dest_hi
 0574 ppu_copy_pages        ; number of chunks PpuCopyBlock sends
 0575 ppu_copy_first_count  ; size of PpuCopyBlock's first chunk (0 = 256)
+05CB lives                 ; starts at 3; $E1FA adds one (up to 6) for type $42; $C8BE takes one; 0 = game over
+05E2 stages_cleared        ; bit n set = stage n cleared; the map refuses cleared stages
 05E3 pause_toggle          ; counts Start presses in the pause check; odd = paused
 05F8 nmi_count             ; incremented by every NMI
+05F9 hud_dirty             ; nonzero: the HUD is redrawn (see $C913) and this is cleared
