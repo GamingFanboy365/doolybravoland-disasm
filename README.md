@@ -54,7 +54,7 @@ needs the game.
 | `annotations/labels.txt` | Names, kinds and comments for ROM addresses |
 | `annotations/ram.txt` | Names for RAM addresses |
 | `annotations/entries.txt` | Code entry points seen executing that static tracing cannot reach |
-| `docs/` | Notes on the cartridge (`hardware.md`) and on stages and banks (`stages.md`) |
+| `docs/` | Notes on the cartridge (`hardware.md`), stages and banks (`stages.md`) and the sound driver (`sound.md`) |
 
 Labels the tools generate themselves are named by address: `sub_XXXX` for
 subroutines, `loc_XXXX` for other code, `dat_XXXX` for data, with the bank
@@ -80,11 +80,11 @@ reach everything that ran. The list only holds addresses.
 <!-- progress:start -->
 | Measure | Done | Total | % |
 |---|---:|---:|---:|
-| Subroutines (JSR targets) named | 25 | 274 | 9.1% |
-| Code labels named | 34 | 1000 | 3.4% |
-| Data labels named | 14 | 94 | 14.9% |
-| RAM addresses named | 41 | 345 | 11.9% |
-| Data blocks/tables described | 22 | - | - |
+| Subroutines (JSR targets) named | 29 | 274 | 10.6% |
+| Code labels named | 38 | 1000 | 3.8% |
+| Data labels named | 22 | 121 | 18.2% |
+| RAM addresses named | 69 | 345 | 20.0% |
+| Data blocks/tables described | 30 | - | - |
 | PRG bytes traced as code | 18332 | 262144 | 7.0% |
 
 Measured by `tools/progress.py`; do not edit by hand.

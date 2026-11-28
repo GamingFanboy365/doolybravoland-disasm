@@ -26,9 +26,10 @@ game's code in this disassembly.
   reads) restore the bank afterwards by reloading `cur_prg_bank`.
 - Reset selects bank 1 before anything else that touches `$8000-$BFFF`.
 - The NMI handler and everything it calls (`Nmi`, `SoundUpdate`,
-  `SoundStartSong`, `SilenceApu`, `$F5BE`, `$F6B7`) contain no bank writes
-  and no indirect jumps, so an NMI never changes the bank under the main
-  program.
+  `SoundStartSong`, `SilenceApu`, `UpdateMusicChannel`,
+  `AdvanceMusicStream`) contain no bank writes and no indirect jumps, so an
+  NMI never changes the bank under the main program. It does read song data
+  through whatever stage bank is mapped (see `docs/sound.md`).
 
 Not checked: whether the original board has bus conflicts, and how it
 behaves at power-on before Reset's first bank write.

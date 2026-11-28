@@ -48,8 +48,39 @@ F:CD49 ;                       and disables all channels in $4015.
 F:F4AF SoundStartSong        ; When sound_state is 0: enables channels, zeroes the driver
 F:F4AF ;                       variables at $80-$A2 and sets sound_state to 1.
 F:F596 SoundUpdate           ; Called from Nmi. Silences the APU when sound_state is $FF,
-F:F596 ;                       otherwise steps the three tonal channels, and the fourth
-F:F596 ;                       channel only when song_id is 8.
+F:F596 ;                       otherwise steps music channels 0-2 (pulse 1, pulse 2,
+F:F596 ;                       triangle), and channel 3 (noise registers) only for song 8.
+F:F5BE UpdateMusicChannel    ; X = channel * 4 (APU register offset). On its first call for a
+F:F5BE ;                       song, fetches the channel's stream pointer from the song
+F:F5BE ;                       header. Every song_tempo frames, counts down the current note;
+F:F5BE ;                       when it runs out, plays the next one. A note is two bytes:
+F:F5BE ;                       [length<<4 | instrument] [octave<<4 | pitch]. Instrument picks
+F:F5BE ;                       the channel's volume/duty and sweep values (MusicVolumeTables,
+F:F5BE ;                       MusicSweepTables); pitch indexes NotePeriods and the period is
+F:F5BE ;                       halved octave-1 times. A first byte of 0 ends the song:
+F:F5BE ;                       sound_state goes back to 0, so the song restarts, and
+F:F5BE ;                       song_loop_count is incremented.
+F:F6B7 AdvanceMusicStream    ; Steps channel music_cur_chan's stream pointer by one byte.
+F:F6D0 NotePeriods           data:26 ; 13 periods, low byte first; entry 0 is 0
+F:F6EA MusicVolumeTables     words:4 ; per channel: 16 values for $4000/$4004/$4008/$400C
+F:F6F2 MusicSweepTables      words:4 ; per channel: 16 values for the register after it
+F:F722 SongTempo             data:14 ; frames per tick, by song_id
+F:FBD2 SongHeaders           words:13:1,2,3,4,5,6,7,8,1,F,F,F,F ; by song_id: 4 channel stream pointers each. Songs 0-7
+F:FBD2 ;                       are in the stage set's bank (song n = set n), 8 is in bank 1,
+F:FBD2 ;                       9-12 are in the fixed bank. 10 and 12 share one header.
+
+# sound effects (noise channel)
+F:F4E7 UpdateSoundEffects    ; Called once per main-loop pass. Calls StepSoundEffect three
+F:F4E7 ;                       times; its loop counter is not passed on, so all three steps
+F:F4E7 ;                       go to slot sfx_slot.
+F:F4F6 StepSoundEffect       ; Plays the next 2-byte step of sound effect slot sfx_slot on the
+F:F4F6 ;                       noise channel: [? <<4 | volume index] [octave<<4 | pitch], 0 ends
+F:F4F6 ;                       the effect. The period comes from NotePeriods like the music,
+F:F4F6 ;                       but with the two bytes the other way round ($7E is shifted
+F:F4F6 ;                       right and rotated into $7F), and $7E goes to $400E, $7F to $400F.
+F:F718 SfxVolume             data:5 ; volume index -> value for $400C
+F:F71D SfxReg400D            data:5 ; volume index -> value written to $400D (an unused register)
+F:F730 SfxStreams            words:10 ; by effect number
 
 # ---- stages ----------------------------------------------------------------
 # The world map offers stages 0-7. Each stage uses one of eight "stage sets":

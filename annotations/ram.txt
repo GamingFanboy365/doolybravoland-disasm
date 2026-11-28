@@ -4,8 +4,20 @@
 1B   ppu_copy_src      2   ; source pointer used by PpuCopyBlock
 33   joy_buttons           ; controller state from ReadJoypad (A=$80 B=$40 Sel=$20 Start=$10 U D L R)
 35   joy_temp              ; scratch byte used by ReadJoypad
+80   song_header       2   ; pointer to the current song's header
+82   music_stream      8   ; per music channel: pointer to its next note
+8E   music_note_ptr    2   ; working copy of one channel's stream pointer
+90   song_tempo            ; frames per tick, from SongTempo
+91   music_note_ticks  4   ; per channel: ticks left of the current note
+95   music_tempo_count 4   ; per channel: frames left until the next tick
+99   music_chan_started 4  ; per channel: stream pointer fetched for this song
+A2   music_cur_chan        ; channel UpdateMusicChannel is working on (0-3)
 A3   song_id               ; song the sound driver plays
 A4   sound_state           ; 0 = start song, 1 = playing, $FF = silent
+A6   sfx_active        3   ; per sound effect slot: nonzero while playing
+A9   sfx_id            3   ; per slot: effect number (SfxStreams)
+AC   sfx_started       3   ; per slot: stream pointer fetched
+B7   sfx_slot              ; the slot StepSoundEffect plays (the last one started)
 0200 oam_buffer        256 ; sprite buffer sent to OAM by DMA every NMI
 0300 vram_buffer           ; VRAM update list: [len | $80 for +32 step] [addr hi] [addr lo] [bytes...], 0 ends
 0500 scroll_x              ; written to PPUSCROLL every NMI
@@ -26,3 +38,4 @@ A4   sound_state           ; 0 = start song, 1 = playing, $FF = silent
 05F9 hud_dirty             ; nonzero: the HUD is redrawn (see $C913) and this is cleared
 0632 aux_type          8 ; second object list: type per slot, 0 = free (see SpawnAuxObject)
 07BA stage_clear_id        ; selects the StageClearSequence routine (stage set, or 8)
+07CB song_loop_count       ; incremented each time a song reaches its end and restarts
