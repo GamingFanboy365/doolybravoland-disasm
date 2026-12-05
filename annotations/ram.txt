@@ -144,7 +144,7 @@ B7   sfx_slot              ; the slot StepSoundEffect plays (the last one starte
 05B1 flicker_oam_pos       ; OAM offset HideSpritesInCrowdedRows starts at; +128 per call
 # ---- fixed bank $C000-$CFFF ----
 2D   temp_ptr          2   ; general pointer/word: jump vector (RunStageHandler), PPU address (DrawTileBlock2Rows), TimesSixteen result
-0586 stage_exit            ; stage code sets 4 (back to the world map) or 5 (ending); also used as a 0/1 flag by some stage code
+0586 stage_exit            ; stage code sets 4 (back to the world map) or 5 (EndingSequence); also used as a 0/1 flag by some stage code
 058D tile_anim_count       ; AnimateScene7Tiles: calls modulo 4
 058E tile_anim_phase       ; AnimateScene7Tiles: which of two tile sets is shown
 05EB invincible_blink      ; counts main-loop passes while invincible; bit 0 goes to player_blink
@@ -174,3 +174,12 @@ C0   fade_floor_color      ; colour used for faded entries below 0 (palette byte
 07D7 obj_start_x           ; obj_x of the current object before its handler ran
 07D8 obj_start_y
 07DA clear_scene_started   ; $33 once StageClearFrameDone has run the first time
+# ---- per-stage code, banks 1 and 2 ----
+057F event_timer           ; frames into the current event step (EventStepHandlers1/2)
+0580 event_step            ; index into the stage bank's EventStepList
+05B3 obj_phase         9   ; per slot: script phase of a ride platform (sub_E168 sets 1 for type $3E)
+05BE obj_phase_timer   9   ; per slot: frames in the current phase
+07DB ending_line_len       ; DrawEndingTextLine: line length, then length + 1
+07DC ending_line           ; EndingSequence: next line of EndingTextLines
+07DD ending_ppu_hi         ; nametable address of the next ending text row
+07DE ending_ppu_lo

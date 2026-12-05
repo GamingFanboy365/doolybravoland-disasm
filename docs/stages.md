@@ -114,6 +114,35 @@ its bank:
 - `DeadlyTileLists`: tiles that start the death sequence on contact
   (`CheckDeadlyTile`, used by `IsTilePassable`).
 
+## Per-stage code (banks 1 and 2 so far)
+
+After the shared tables, a stage bank holds, in this order: the screen order,
+screen flags and palette; the stage handler (the `RunStageHandler` target)
+with its end-of-stage event; the object handlers; then the stage clear
+handler, music, the solid and deadly tile lists and the object list.
+Routines that do the same thing in different banks sit at different
+addresses, so they get the same name with the bank digit at the end.
+
+The stage handler is a small state machine on `event_state`. Objects are
+spawned and updated by the main loop only while it is 0.
+
+| `event_state` | What happens |
+|---|---|
+| 0 | Waits until `screen_id` is `$0F` and the scroll cannot go further (`screen_advance_blocked`), then starts the event: song `$0A`, screen `$0F` redrawn, an actor in object slot 0, `event_hp` `$38`. |
+| 1 | Each frame: projectile hits on slot 0, then the next entry of the bank's step list picks a step routine (walk, stand, jump) through a jump table; `$FF` starts the list again. |
+| 3 | Set when `event_hp` reaches 0: the actor shakes, the stage clear sequence runs, the stage's bit is set in `stages_cleared` and `stage_exit` = 4 (back to the map). |
+| 6 | Set by the main loop when the player dies during the event: the event starts again. |
+
+Object types `$38`-`$40` are platforms. `sub_E168` finds the platform under
+the player, stores its type in `$056B` and sets its `obj_hp` to `$77`; the
+platform handler then sets `obj_carries_player`, so the player moves with
+it. Some platforms only move while ridden, follow a scripted list of phases
+(`obj_phase`, `obj_phase_timer`) and can carry the player to another screen.
+
+Bank 1 also holds the power-on intro (`IntroSequence`) and the ending
+(`EndingSequence`, entered when `stage_exit` is 5), which scrolls 110
+length-prefixed text lines and then jumps into bank 7.
+
 ## Other banks
 
 | Bank | Use seen in the code |

@@ -136,12 +136,12 @@ F:C9E8 ;                       shows the screen.
 
 # ---- second object list ------------------------------------------------------
 # Eight more slots, separate from the main objects, with handlers in the fixed
-# bank. Stage code adds entries with SpawnAuxObject (types 1-9 are used).
+# bank. Stage code adds entries with SpawnAuxObject (types 1-9 use fixed-bank handlers; type $0A uses one in the stage bank).
 F:EC60 SpawnAuxObject        ; A = type. Puts a new entry in a free slot of aux_type, at
 F:EC60 ;                       aux_spawn_x/aux_spawn_y, with its OAM size from aux_anim.
 F:ECBF UpdateAuxObjects      ; Runs the handler for each of the 8 slots whose aux_type is set.
 F:ECEA RunAuxObjectHandler   ; Jumps through AuxObjectHandlers with the type in $07AB.
-F:F896 AuxObjectHandlers     jumptable:10 ; entry 0 (empty slot) is never used; points at an RTS
+F:F896 AuxObjectHandlers     handlers:11 ; entry 0 (empty slot) is never used and points at an RTS; entry 10 points into the stage bank (AuxHandler0A_2 in bank 2)
 
 # ---- end-of-stage sequence ------------------------------------------------------
 F:F41C StageClearSequence    ; Called by each stage bank when its stage ends, with $07BA =
@@ -621,3 +621,132 @@ F:FF44 ClearSceneTiles        words:9:1,2,3,4,5,6,7,8,7 ; by stage_clear_id: 14x
 F:FF56 ClearSceneAttrs        words:9:1,2,3,4,5,6,7,8,7 ; by stage_clear_id: 20 attribute bytes
 F:FF68 FadePalettes           words:12:1,2,3,4,5,6,7,8,7,F,F,F ; by stage_clear_id; 9-11 are
 F:FF68 ;                        used by the title screen and the world map
+# ---- per-stage code, banks 1 and 2 ----------------------------------------------
+# Bank 1 = stage set 0 (stage 4), bank 2 = stage set 1 (stage 2). Both start with
+# screen order, screen flags and palette, a shake routine, the RunStageHandler
+# target with the end-of-stage event (actor in object slot 0, a list of steps run
+# through a jump table), then object handlers. Then: StageClearHandlers entry,
+# music, tile lists and object list. Bank 1 also holds the ending text scroller
+# and the power-on intro. Routines that are the same in both banks have the same
+# name with the bank digit at the end; they sit at different addresses.
+1:A0D2 ScreenOrder1          data:17 ; screen numbers in the order the stage shows them; $FF ends
+1:A0E3 ScreenFlags1          data:17 ; one flag byte per screen number 0-15 (GetScreenFlags), then $FF
+1:A0F4 StagePalette1         data:20 ; LoadPalette sends bytes 1-19 to $3F01-$3F13 (it reads on past the end)
+1:A108 ShakeEventActor1      ; Animation $3A, then 20 times: actor_x -8, draw, wait, +8, draw, wait.
+1:A139 StageHandler1         ; RunStageHandler target. event_state 0: when screen_id is $0F and $0588
+1:A139 ;                       is set, starts the event (StartSong0A, StartEvent1); 6 (player died
+1:A139 ;                       during it): starts it again; 3: EventDefeated1; else RunEventStep1.
+1:A15B RunEventStep1         ; Slot 0 hit checks, then jumps through EventStepHandlers1 with the
+1:A15B ;                       entry of EventStepList1 at event_step ($FF restarts the list).
+1:A187 EventDefeated1        ; ShakeEventActor1, copies tiles from bank 0, StageClearSequence with
+1:A187 ;                       stage_clear_id 0, then event_state 0, stages_cleared bit 4, stage_exit 4.
+1:A1E7 EventStepHandlers1    jumptable:5 ; by EventStepList1 value
+1:A1F1 EventWalkRight1       ; actor_x +2 per frame for 32 frames, frames from EventWalkFrames1 (flipped).
+1:A21A EventWalkLeft1        ; actor_x -2 per frame for 32 frames.
+1:A241 EventStand1           ; 32 frames of actor frame 4, then 32 of frame 5.
+1:A268 EventJumpLeft1        ; 24 frames: actor_y follows JumpSpeed up then down, actor_x -2.
+1:A2B7 EventJumpRight1       ; The same, moving right.
+1:A2AF EventWalkFrames1      data:8 ; actor_frame by event_timer & 7
+1:A2FE StartEvent1           ; Clears the screen, LoadEventTiles1, draws screen $0F, event_state 1,
+1:A2FE ;                       event_step 0, actor at X $D0 Y $98, event_hp $38.
+1:A32A ClearEventTimer1      ; event_timer = 0 (tail of StartEvent1, called after each step).
+1:A330 LoadEventTiles1       ; Copies the event actor's tiles from bank 13 ($9000) to PPU $1970.
+1:A34E EventStepList1        data:23 ; 22 step numbers, $FF = start again
+1:A365 StepPhaseTimer1       code ; obj_phase_timer+1 of slot X, returned in A
+1:A36C NextPhase1            code ; obj_phase+1, obj_phase_timer = 0
+1:A375 RemovePlatform1       code ; obj_x = $F8, RemoveObject, ObjectHandlerDone
+1:A380 RidePlatform3B_1      code ; Type $3B. Only moves while the player stands on it (type in $056B);
+1:A380 ;                       then follows a script of obj_phase steps, carrying the player, and
+1:A380 ;                       twice moves both to another screen (PlatformToScreen1).
+1:A3AE DrawPlatformDone1     ; Draws the object flipped (sub_E52B), then ObjectHandlerDone.
+1:A3D6 PlatformToScreen1     ; A = screen: screen_id = A, redraws with DrawStageStart (object kept).
+1:A488 RidePlatform3C_1      code ; Type $3C: like RidePlatform3B_1 with a longer script.
+1:A621 RidePlatform3D_1      code ; Type $3D: two phases, right then down-right, then removed.
+1:A657 Obj01Handler1         code ; types 0 and 1: Obj01Update1
+1:A660 Obj02Handler1         code ; type 2: Obj02Update1
+1:A669 Obj03Handler1         code ; type 3: Obj03Update1
+1:A672 Obj2EHandler1         code ; type $2E: Obj2EUpdate1
+1:A67B CheckPlayerOnPlatform1 code ; obj_carries_player = 1 if obj_hp of slot X is $77 (player on it)
+1:A68B ShuttlePlatformX1     code ; Type $38 (not in this bank's object list): 16 frames left, 16
+1:A68B ;                       right, carrying the player.
+1:A6D3 CarryPlayerLeft1      ; If the player stands on slot X and is not jumping or dying: WalkLeft.
+1:A6EC CarryPlayerRight1     ; The same with WalkRight.
+1:A705 ShuttlePlatformY1     code ; Type $39 (not in this bank's object list): 16 frames up, 16
+1:A705 ;                       down; the player moves with it while standing on a type $39.
+1:A752 LoadEndingTiles       ; ClearOamAndObjects, then copies tiles from bank 7 ($BE50) to PPU $0000.
+1:A778 InitEndingText        ; Starts song 8, scroll_y 4, first text row at PPU $2004.
+1:A793 EndingSequence        ; Called from the main loop when stage_exit is 5. Scrolls up and writes
+1:A793 ;                       the 110 lines of EndingTextLines, one row per 8 pixels, then stops
+1:A793 ;                       the music and jumps to $CBFA (bank 7), never returning.
+1:A81E DrawEndingTextLine    ; Queues line ending_line at ending_ppu_hi/lo (space -> tile 0, other
+1:A81E ;                       characters -$40) and waits for the NMI to write it.
+1:A877 EndingTextLines       words:110 ; pointers into EndingText
+1:A953 EndingText            data:2044 ; 110 strings: length byte, then that many characters
+1:B150 Obj2EUpdate1          ; Animation 3. First time: X = $25 and spawns aux type 7. Moves right
+1:B150 ;                       along WaveMoveObject1, drawn flipped.
+1:B18E Obj02Update1          ; Animation 3. First time spawns aux type 3; moves left along the wave.
+1:B1BB WaveMoveObject1       ; X +-2 ($075C,x = 1: left) and Y + next offset of the wave table at
+1:B1BB ;                       $F88A ($076F,x step, back to 0 at $0778,x).
+1:B219 Obj01Update1          ; Animation 1, enters at X $D4, moves left 2 per frame; once it is
+1:B219 ;                       within 16 px of the player it calls DropAuxObjects1.
+1:B296 DropAuxObjects1       ; Once per object: SpawnAuxObject types 4, 5 and 6 at its position.
+1:B2BA Obj03Update1          ; Animation 4, enters at X $D4. Repeats a $C0-frame cycle: homes on
+1:B2BA ;                       X $D0 / player Y, runs left to X $20, homes on X $20, runs right.
+1:B3B6 StageClearHandler1    ; StageClearHandlers entry 0.
+1:B40C IntroSequence         ; Run once at power-on before the map (from sub_E5AC). Pans screen
+1:B40C ;                       $14 into view, then animates object 0 until Start (returns) or the
+1:B40C ;                       song has looped once (EndIntro, then back to $C01B in Reset).
+1:B514 EndIntro              ; Silences the music, clears song_loop_count, calls sub_F4A1,
+1:B514 ;                       ClearOamAndObjects.
+1:B53E DelayX16              ; Busy-waits X*16 loop iterations.
+1:BF58 IntroAnimTimers       data:21 ; obj_anim_timer values for IntroSequence, by step 0-20
+1:BF7A SolidTiles1           data:21 ; SolidTileLists entry for stage 4, 0-ended
+1:BF8F DeadlyTiles1          data:19 ; DeadlyTileLists entry for stage 4, 0-ended
+1:BFA2 ObjectList1           data:85 ; 21 records of 4 bytes, then $FF
+2:A0D2 ScreenOrder2          data:14 ; screen numbers in order; $FF ends
+2:A0E0 ScreenFlags2          data:17 ; one flag byte per screen number 0-15, then $FF
+2:A0F1 StagePalette2         data:20 ; see StagePalette1
+2:A105 ShakeEventActor2      ; ShakeEventActor1 with animation $3B.
+2:A136 StageHandler2         ; Same state machine as StageHandler1.
+2:A158 RunEventStep2         ; As RunEventStep1, plus UpdateAuxObjects and animation $3B.
+2:A18C EventDefeated2        ; As EventDefeated1 with stage_clear_id 1 and stages_cleared bit 2.
+2:A1EC EventStepHandlers2    jumptable:4 ; by EventStepList2 value
+2:A1F4 EventWalkRight2       ; = EventWalkRight1
+2:A21D EventWalkLeft2        ; = EventWalkLeft1
+2:A244 EventJumpLeft2        ; = EventJumpLeft1 (frame 3), then EventJumpEnd2.
+2:A279 EventJumpEnd2         ; Next step, then spawns aux types 4 and 6 (animation $3C) at the actor.
+2:A2AE EventJumpRight2       ; = EventJumpRight1 (frame $83), then EventJumpEnd2.
+2:A2A6 EventWalkFrames2      data:8
+2:A2F5 StartEvent2           ; As StartEvent1, actor at Y $88.
+2:A321 ClearEventTimer2
+2:A327 LoadEventTiles2       ; Copies tiles from bank 13 ($9690) to PPU $1AE0.
+2:A345 EventStepList2        data:23 ; 22 step numbers, $FF = start again
+2:A35C Obj04Handler2         code ; type 4: Obj04Update2
+2:A365 Obj05Handler2         ; type 5: Obj05Update2
+2:A36E Obj06Handler2         code ; type 6: Obj06Update2
+2:A377 CheckPlayerOnPlatform2 ; = CheckPlayerOnPlatform1
+2:A387 ShuttlePlatformX2     code ; type $38: = ShuttlePlatformX1
+2:A3CF CarryPlayerLeft2      ; = CarryPlayerLeft1
+2:A3E8 CarryPlayerRight2     ; = CarryPlayerRight1
+2:A401 FallingPlatform2      code ; Type $3E: once stood on (obj_phase set by sub_E168) moves down 2.
+2:A415 RidePlatform3B_2      ; Type $3B: scripted ride like RidePlatform3B_1; moves to screen 5.
+2:A557 PlatformMoveRight2    ; CarryPlayerRight2, obj_x +2, draw.
+2:A564 NextPhase2            ; = NextPhase1
+2:A56D RidePlatform3C_2      code ; type $3C: scripted ride; moves to screens 7 and 9
+2:A691 RidePlatform3D_2      code ; type $3D: scripted ride; moves to screen $0A
+2:A6FB RidePlatform39_2      code ; type $39: scripted ride; moves to screen $0B
+2:A760 RidePlatform3F_2      code ; type $3F: scripted ride; moves to screen $0C
+2:A7B0 RidePlatform40_2      code ; type $40: rides right for 240 frames, then stays
+2:A7E7 MoveAuxTowardY2       ; Aux slot X: X speed falls to -2; Y speed (+-2) steers toward $07D3.
+2:A847 AuxHandler0A_2        code ; Aux type $0A (entry 10 of the AuxObjectHandlers pointers, at
+2:A847 ;                       $F8AA): moves left while steering to the Y stored in $07D3.
+2:A864 Obj04Update2          ; Animation 6, moves left 2 per frame.
+2:A8A4 Obj05Update2          ; Animation 5. 96-frame cycle: 16 frames of vertical-only homing,
+2:A8A4 ;                       then 80 frames of ChasePlayer2.
+2:A8CF ChasePlayer2          ; X toward player_x (+2 / -1), Y toward player_y+16 (2 px).
+2:A934 Obj06Update2          ; Animation 8, enters at X $D4. Every 32 frames: spawns aux type $0A
+2:A934 ;                       aimed at player_y and homes on the point it fired from.
+2:A9AD StageClearHandler2    ; StageClearHandlers entry 1.
+2:AEEA SolidTiles2           data:46 ; SolidTileLists entry for stage 2, 0-ended
+2:AF18 DeadlyTiles2          data:19 ; DeadlyTileLists entry for stage 2, 0-ended
+2:AF2B ObjectList2           data:141 ; 35 records of 4 bytes, then $FF
