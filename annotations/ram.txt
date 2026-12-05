@@ -112,3 +112,16 @@ B7   sfx_slot              ; the slot StepSoundEffect plays (the last one starte
 07A6 anim_wrapped
 07A7 sprite_first_tile
 07B5 hide_sprite_once
+063B aux_x            8
+0644 aux_y            8
+0656 aux_oam_bytes    8 ; OAM bytes each aux slot uses
+07AA cur_aux_slot
+07AB cur_aux_type
+07B3 aux_anim            ; animation id for SetupAuxSprite
+07C9 edge_test_count
+07CA obj_test_edge       ; ObjectEdgeHitsSolid: 1 right, $FF bottom, else left
+07CC edge_test_x
+07CD edge_test_y
+0582 actor_x             ; DrawActorSlot0
+0583 actor_y
+0584 actor_frame         ; bit 7: flip horizontally

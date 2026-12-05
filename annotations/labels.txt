@@ -371,3 +371,23 @@ F:EE2B MoveObjDownLeft2      code
 F:EE38 MoveObjDownRight2     code
 F:EE45 MoveObjUpRight2       code
 F:EE11 SaveObjectPos         code ; obj_x/obj_y of slot X to $0620/$0629
+
+# ---- aux objects, edge tests ----------------------------------------------------
+F:EAD0 RemoveAuxIfOffscreen  ; Frees aux slot X if its X is outside $10-$EF or its Y
+F:EAD0 ;                       outside $10-$CF.
+F:ED00 PrepareAuxDraw        ; Slot X: RemoveAuxIfOffscreen, then draw_x/draw_y = its position.
+F:ECFD PrepareCurAuxDraw     ; PrepareAuxDraw for cur_aux_slot.
+F:EB97 GetAuxOamOffset       ; $056A = $E0 + OAM bytes of the aux slots below cur_aux_slot.
+F:F0AC SetupAuxSprite        ; PrepareAuxDraw, obj_anim = aux_anim, OAM offset, first tile.
+F:F0BC DrawAuxObjectHFlip    ; SetupAuxSprite, then DrawObjectHFlip.
+F:C521 ObjectEdgeHitsSolid   ; Tests the background tiles along one edge of object X
+F:C521 ;                       (size from its animation): obj_test_edge 1 = right edge,
+F:C521 ;                       $FF = below the bottom, else the left edge. Carry clear if
+F:C521 ;                       one of them is solid. Keeps X and Y.
+F:C539 ObjectEdgeHitsSolidInner
+F:C52D GetAnimSizeKeepXY
+F:C97D DrawActorSlot0        ; Draws object slot 0 at actor_x (kept within $10-$E0),
+F:C97D ;                       actor_y with timer value actor_frame (bit 7: flip
+F:C97D ;                       horizontally). Used by the per-stage code.
+F:EF47 StartSong0A           ; song_id = $0A, restart the sound driver.
+F:EF50 DisableRendering      ; PPUCTRL and PPUMASK = 0 (shadows unchanged).
