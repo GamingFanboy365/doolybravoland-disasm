@@ -807,7 +807,7 @@ F:FF68 ;                        used by the title screen and the world map
 3:A7E5 ClearSceneTiles3      data:112 ; ClearSceneTiles entry 2: 14x8 tile numbers
 3:A855 ClearSceneAttrs3      data:20 ; ClearSceneAttrs entry 2
 3:A869 ClearScenePalette3    data:32 ; FadePalettes entry 2 (StageClearFrameDone fades in 32 bytes)
-3:A8C6 SongHeader3           words:4 ; SongHeaders entry 2: 4 channel stream pointers
+3:A8C6 Song2Header           words:4 ; SongHeaders entry 2: 4 channel stream pointers
 3:AB2C SolidTiles3           data:46 ; SolidTileLists entry for stage 1, 0-ended
 3:AB5A DeadlyTiles3          data:3 ; DeadlyTileLists entry for stage 1, 0-ended
 3:AB5D ObjectList3           data:253 ; 63 records of 4 bytes, then $FF
@@ -864,7 +864,7 @@ F:FF68 ;                        used by the title screen and the world map
 4:A731 ClearSceneTiles4      data:112 ; ClearSceneTiles entry 3: 14x8 tile numbers
 4:A7A1 ClearSceneAttrs4      data:20 ; ClearSceneAttrs entry 3
 4:A7B5 ClearScenePalette4    data:32 ; FadePalettes entry 3
-4:A7E7 SongHeader4           words:4 ; SongHeaders entry 3: 4 channel stream pointers
+4:A7E7 Song3Header           words:4 ; SongHeaders entry 3: 4 channel stream pointers
 4:AB63 SolidTiles4           data:51 ; SolidTileLists entry for stage 5, 0-ended
 4:AB96 DeadlyTiles4          data:9 ; DeadlyTileLists entry for stage 5, 0-ended
 4:AB9F ObjectList4           data:341 ; 85 records of 4 bytes, then $FF
@@ -935,7 +935,7 @@ F:FF68 ;                        used by the title screen and the world map
 5:AB6F ClearSceneTiles5      data:112 ; ClearSceneTiles entry 4: 14x8 tile numbers
 5:ABDF ClearSceneAttrs5      data:20 ; ClearSceneAttrs entry 4
 5:ABF3 ClearScenePalette5    data:32 ; FadePalettes entry 4; StageClearFrameDone fades in $20 bytes
-5:AC27 SongHeader5           words:4 ; SongHeaders entry 4: one stream pointer per channel
+5:AC27 Song4Header           words:4 ; SongHeaders entry 4: one stream pointer per channel
 5:AE9B SolidTiles5           data:59 ; SolidTileLists entry for stage 6, 0-ended
 5:AED6 DeadlyTiles5          data:3 ; DeadlyTileLists entry for stage 6, 0-ended
 5:AEDA ObjectList5           data:337 ; 84 records of 4 bytes, then $FF
@@ -1009,7 +1009,7 @@ F:FF68 ;                        used by the title screen and the world map
 6:A821 ClearSceneTiles6      data:112 ; ClearSceneTiles entry 5: 14x8 tile numbers
 6:A891 ClearSceneAttrs6      data:20 ; ClearSceneAttrs entry 5
 6:A8A5 ClearScenePalette6    data:32 ; FadePalettes entry 5; StageClearFrameDone fades in $20 bytes
-6:A8E4 SongHeader6           words:4 ; SongHeaders entry 5: one stream pointer per channel
+6:A8E4 Song5Header           words:4 ; SongHeaders entry 5: one stream pointer per channel
 6:AB62 SolidTiles6           data:16 ; SolidTileLists entry for stage 0, 0-ended
 6:AB72 DeadlyTiles6          data:3 ; DeadlyTileLists entry for stage 0, 0-ended
 6:AB75 ObjectList6           data:169 ; 42 records of 4 bytes, then $FF
@@ -1095,7 +1095,7 @@ F:FF68 ;                        used by the title screen and the world map
 7:A95F ;                       sets final_slot6_go at timer $31. Stops with final_slot0_done.
 7:A995 FinalSceneSlot6_7     ; Slot 6 once final_slot6_go is set: animation $57, entry $0E, OAM $E0.
 7:A995 ;                       Stops with final_slot0_done.
-7:ACF6 SongHeader7           words:4 ; SongHeaders entry 6: stream pointers for the 4 channels
+7:ACF6 Song6Header           words:4 ; SongHeaders entry 6: stream pointers for the 4 channels
 7:B001 SolidTiles7           data:82 ; SolidTileLists entry for stage 3, 0-ended
 7:B053 DeadlyTiles7          data:49 ; DeadlyTileLists entry for stage 3, 0-ended
 7:B084 ObjectList7           data:149 ; 37 records of 4 bytes, then $FF
@@ -1183,7 +1183,7 @@ F:FF68 ;                        used by the title screen and the world map
 8:AB03 ClearSceneSlot0_8     ; Slot 0: animation $51 at ClearSceneObj entry 8, OAM $4C.
 8:AB1E ClearSceneSlot1_8     ; Slot 1: animation $52, entry 9, OAM $64.
 8:AB39 ClearSceneSlot2_8     ; Slot 2: animation $53, entry $0A, OAM $C0.
-8:AD34 SongHeader8           words:4 ; SongHeaders entry 7: stream pointers for the 4 channels
+8:AD34 Song7Header           words:4 ; SongHeaders entry 7: stream pointers for the 4 channels
 8:AF5A SolidTiles8           data:3 ; SolidTileLists entry for stage 7, 0-ended
 8:AF5D DeadlyTiles8          data:3 ; DeadlyTileLists entry for stage 7, 0-ended
 8:AF60 ObjectList8           data:213 ; 53 records of 4 bytes, then $FF
@@ -1191,3 +1191,73 @@ F:FF68 ;                        used by the title screen and the world map
 # ---- shared tables used by stage code ----
 F:F7BA CircleOffsetsY        data:36 ; Y offsets of 36 points on a circle (CircleAroundCentre4)
 F:F7DE CircleOffsetsX        data:36 ; X offsets of the same points
+# ---- sound data (songs and sound effects) ----
+# Music streams: 2-byte notes ended by a 0 first byte (see UpdateMusicChannel).
+# Header word 0 drives pulse 1, 1 pulse 2, 2 the triangle, 3 the noise channel
+# (read only for song 8). Song numbers below are song_id values.
+1:B585 Song8Header           words:4 ; song 8 (intro and ending, bank 1 mapped)
+1:B58D Song8Triangle         data:373 ; 186 notes + end byte
+1:B702 Song8Pulse1           data:349 ; 174 notes + end byte
+1:B85F Song8Pulse2           data:321 ; 160 notes + end byte
+1:B9A0 Song8Noise            data:463 ; 231 notes + end byte; 536 ticks against 504 for the
+1:B9A0 ;                       other channels, so its last 32 ticks are never reached
+1:BB6F Song0Header           words:4 ; song 0 (stage set 0)
+1:BB77 Song0Triangle         data:203
+1:BC42 Song0Pulse2           data:181
+1:BCF7 Song0Pulse1           data:223
+1:BDD6 Song0Noise            data:1 ; lone end byte; never read
+2:AA1A Song1Header           words:4 ; song 1 (stage set 1)
+2:AA22 Song1Pulse1           data:313
+2:AB5B Song1Pulse2           data:353
+2:ACBC Song1Triangle         data:177
+2:AD6D Song1Noise            data:1 ; lone end byte; never read
+3:A8CE Song2Pulse1           data:195
+3:A991 Song2Pulse2           data:207
+3:AA60 Song2Triangle         data:203
+3:AB2B Song2Noise            data:1 ; lone end byte; never read
+4:A7EF Song3Pulse1           data:285
+4:A90C Song3Pulse2           data:275
+4:AA1F Song3Triangle         data:323
+4:AB62 Song3Noise            data:1 ; lone end byte; never read
+5:AC2F Song4Triangle         data:251
+5:AD2A Song4Pulse1           data:207
+5:ADF9 Song4Pulse2           data:161
+5:AE9A Song4Noise            data:1 ; lone end byte; never read
+6:A8EC Song5Pulse1           data:255
+6:A9EB Song5Pulse2           data:153
+6:AA84 Song5Triangle         data:221
+6:AB61 Song5Noise            data:1 ; lone end byte; never read
+7:ACFE Song6Pulse1           data:385
+7:AE7F Song6Pulse2           data:173
+7:AF2C Song6Triangle         data:212 ; 106 notes; its end byte is Song6Noise. 321 ticks
+7:AF2C ;                       against 320 for the pulses, so its last note is cut short.
+7:B000 Song6Noise            data:1 ; the triangle's end byte; never read as noise
+8:AD3C Song7Pulse1           data:163
+8:ADDF Song7Pulse2           data:193
+8:AEA0 Song7Triangle         data:185
+8:AF59 Song7Noise            data:1 ; lone end byte; never read
+F:F920 Song9Header           words:4 ; song 9 (stage clear)
+F:F928 Song9Pulse1           data:101
+F:F98D Song9Pulse2           data:101
+F:F9F2 Song9Triangle         data:63
+F:FA31 Song9Noise            data:1 ; lone end byte; never read
+F:FA32 Song10Header          words:4 ; songs 10 and 12 (SongTempo 3 and 6: same tune, two speeds)
+F:FA3A Song10Pulse1          data:137
+F:FAC3 Song10Pulse2          data:105
+F:FB2C Song10Triangle        data:103
+F:FB93 Song10Noise           data:1 ; lone end byte; never read
+F:FB94 Song11Header          words:4 ; song 11 (game over)
+F:FB9C Song11Pulse1          data:15
+F:FBAB Song11Pulse2          data:15
+F:FBBA Song11Triangle        data:23
+F:FBD1 Song11Noise           data:1 ; lone end byte; never read
+# Sound effect streams (SfxStreams): 2-byte steps ended by a 0 first byte.
+# Entries 8 and 9 point at $F790, the path table MoveOnPath6 reads, not a sound.
+F:F744 Sfx0Attack            data:3 ; 1 step; HandleButtons ($D19C) starts it in slot 1
+F:F747 Sfx1Jump              data:7 ; 3 steps; HandleButtons ($D230) starts it in slot 0
+F:F74E Sfx2                  data:15 ; 7 steps; no traced code starts it
+F:F75D Sfx3Defeat            data:13 ; 6 steps; MakeObjectType3A ($DBCD), from ObjectDefeated
+F:F76A Sfx4                  data:9 ; 4 steps; no traced code starts it
+F:F773 Sfx5                  data:13 ; 6 steps; no traced code starts it
+F:F780 Sfx6                  data:7 ; 3 steps; no traced code starts it
+F:F787 Sfx7                  data:9 ; 4 steps; no traced code starts it
