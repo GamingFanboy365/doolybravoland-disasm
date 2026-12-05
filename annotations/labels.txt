@@ -934,7 +934,7 @@ F:FF68 ;                        used by the title screen and the world map
 5:AAEC SweepAuxTypes01_5     data:15 ; aux type by step otherwise (steps 0-13 used)
 5:AB6F ClearSceneTiles5      data:112 ; ClearSceneTiles entry 4: 14x8 tile numbers
 5:ABDF ClearSceneAttrs5      data:20 ; ClearSceneAttrs entry 4
-5:ABF3 ClearFadePalette5     data:32 ; FadePalettes entry 4; StageClearFrameDone fades in $20 bytes
+5:ABF3 ClearScenePalette5    data:32 ; FadePalettes entry 4; StageClearFrameDone fades in $20 bytes
 5:AC27 SongHeader5           words:4 ; SongHeaders entry 4: one stream pointer per channel
 5:AE9B SolidTiles5           data:59 ; SolidTileLists entry for stage 6, 0-ended
 5:AED6 DeadlyTiles5          data:3 ; DeadlyTileLists entry for stage 6, 0-ended
@@ -1008,8 +1008,186 @@ F:FF68 ;                        used by the title screen and the world map
 6:A744 ;                       clear_obj_index $0F, then X +1 per frame.
 6:A821 ClearSceneTiles6      data:112 ; ClearSceneTiles entry 5: 14x8 tile numbers
 6:A891 ClearSceneAttrs6      data:20 ; ClearSceneAttrs entry 5
-6:A8A5 ClearFadePalette6     data:32 ; FadePalettes entry 5; StageClearFrameDone fades in $20 bytes
+6:A8A5 ClearScenePalette6    data:32 ; FadePalettes entry 5; StageClearFrameDone fades in $20 bytes
 6:A8E4 SongHeader6           words:4 ; SongHeaders entry 5: one stream pointer per channel
 6:AB62 SolidTiles6           data:16 ; SolidTileLists entry for stage 0, 0-ended
 6:AB72 DeadlyTiles6          data:3 ; DeadlyTileLists entry for stage 0, 0-ended
 6:AB75 ObjectList6           data:169 ; 42 records of 4 bytes, then $FF
+# ---- per-stage code, banks 7 and 8 -----------------------------------------------
+# Bank 7 = stage set 6 (stage 3), bank 8 = stage set 7 (stage 7). Same layout as
+# banks 1 and 2. Bank 7 also holds the final scene run after the ending
+# (FinalSequence7, StageClearHandlers entry 8); bank 8's end-of-stage event sets
+# stage_exit 5, which starts the ending.
+7:A0D2 ScreenOrder7          data:7 ; screen numbers 6-$0B in scroll order; $FF ends. Screens 0-5 are
+7:A0D2 ;                       reached only by riding the platforms (PlatformToScreen7).
+7:A0D9 ScreenFlags7          data:14 ; one flag byte per screen number 0-12, then $FF; bit 0 set for 6-10
+7:A0E7 StagePalette7         data:20 ; see StagePalette1
+7:A0FB StageHandler7         ; Same state machine as StageHandler1, but the event starts when
+7:A0FB ;                       screen_id is $0B and screen_advance_blocked is set.
+7:A11D RunEventStep7         ; CheckProjectileHits, CheckPlayerObjectHit, UpdateAuxObjects, animation
+7:A11D ;                       $43, then EventStepHandlers7 by EventStepList7 ($FF restarts it).
+7:A151 EventDefeated7        ; ShakeEventActor7, copies tiles from bank 0, StageClearSequence with
+7:A151 ;                       stage_clear_id 6, then event_state 0, stages_cleared bit 3, stage_exit 4.
+7:A1B1 EventStepHandlers7    jumptable:4 ; by EventStepList7 value
+7:A1B9 EventFireFan7         ; 32 frames of actor frame 0. On the first (stage_exit is the once flag)
+7:A1B9 ;                       spawns aux types 3-7 (left round to right), animation $5B, at X
+7:A1B9 ;                       player_x+8, Y (player_x & $7F)+$20.
+7:A20F EventPause7           ; 32 frames of frame 1; clears the stage_exit flag.
+7:A22E ShakeEventActor7      ; Animation $43, then 20 times: actor_x -16, draw, wait, +16, draw, wait.
+7:A25F EventStand7           ; 32 frames of frame 2, then 32 of frame 3.
+7:A286 EventFireDown7        ; 32 frames of frame 4. On the first, spawns aux types 5, 6 and 7 (down,
+7:A286 ;                       down-right, right), animation $5B, at actor_x+$20, actor_y.
+7:A2CD EventStepList7        data:14 ; 13 step numbers, $FF = start again
+7:A2DB StartEvent7           ; ClearNametables, LoadEventTiles7, draws screen $0C (DrawStageStart),
+7:A2DB ;                       event_state 1, event_step 0, actor at X $40 Y $48, player at X $98
+7:A2DB ;                       Y $80, event_hp $38.
+7:A30C ClearEventTimer7      ; event_timer = 0 (tail of StartEvent7, called after each step).
+7:A312 LoadEventTiles7       ; Copies tiles from bank 13 ($A790) to PPU $1D20.
+7:A330 StepPhaseTimer7       ; obj_phase_timer+1 of slot X, returned in A
+7:A337 NextPhase7            ; obj_phase+1, obj_phase_timer = 0
+7:A340 RidePlatform3B_7      ; Type $3B. Not ridden: drawn, or removed when screen_id is 1. Ridden:
+7:A340 ;                       rises 2 px a frame with the player for $48 frames, then both go to
+7:A340 ;                       screen 1 (platform X $4C Y $D0, player Y $B0); rises $18 more, removed.
+7:A380 PlatformToScreen7     ; A = screen: screen_id = A, redraws with DrawStageStart (object kept),
+7:A380 ;                       then DrawPlatformDone7.
+7:A392 DrawPlatformDone7     ; AnimateDrawCurObjectHFlip, then ObjectHandlerDone.
+7:A3B5 RidePlatform3C_7      code ; Type $3C. Ridden: 10 phases rising 2 px a frame with the player
+7:A3B5 ;                       (two of them carry it right or left instead), moving both to screens
+7:A3B5 ;                       2, 3, 4, 5 and 6 on the way; removed after the last phase.
+7:A546 RemovePlatform7       ; obj_x = $F8, RemoveObject, ObjectHandlerDone
+7:A551 CheckPlayerOnPlatform7 ; = CheckPlayerOnPlatform1
+7:A5A9 CarryPlayerLeft7      ; = CarryPlayerLeft1
+7:A5C2 CarryPlayerRight7     ; = CarryPlayerRight1
+7:A632 Obj17Handler7         code ; type $17: Obj17Update7
+7:A64F Obj18Handler7         ; type $18: Obj18Update7
+7:A658 Obj19Handler7         code ; type $19: Obj19Update7
+7:A661 Obj1AHandler7         code ; type $1A: Obj1AUpdate7
+7:A66A Obj1BHandler7         code ; type $1B: Obj1BUpdate7
+7:A673 ObjWalkFallTurnFast7  ; ObjWalkFallTurn without the X $D4 start, walking 3 px a frame, and
+7:A673 ;                       drawn flipped when moving right ($072F nonzero) instead of left.
+7:A6F8 ObjMoveLeftAnim7      ; SetObjectAnim A, obj_x -2, AnimateObject, DrawObject.
+7:A708 Obj17Update7          ; Animation $26, ObjWalkFallTurnFast7.
+7:A711 Obj18Update7          ; Animation $29, AnimateObject, DrawObject (does not move).
+7:A71D Obj19Update7          ; ObjMoveLeftAnim7 with animation $2A.
+7:A723 Obj1AUpdate7          ; Animation $27, ObjWalkFallTurnFast7.
+7:A72C Obj1BUpdate7          ; Animation $28. $0714 counts frames: below $50 it homes on ($7F,$30)
+7:A72C ;                       at up to 2 px; from $50 to $80 it dives (Obj1BDiveStep7), $071D
+7:A72C ;                       stepping 0-6 (frame = byte $A9DB+$071D); at step 5, once per dive,
+7:A72C ;                       spawns four aux type 5 (down), animation $2B, around itself.
+7:A7E4 Obj1BDiveStep7        ; obj_anim_timer = A; speed limit 4; target X = player_x taken at the
+7:A7E4 ;                       start ($072F = $22), Y $A0; MoveObjectTowardTarget, draws flipped.
+7:A820 StageClearHandler7    ; StageClearHandlers entry 6: DrawClearSceneObject7, StageClearWait
+7:A820 ;                       (with X = $30 loaded, not Y), StageClearFrameDone.
+7:A82B FinalSequence7        ; Run by FinalSequenceThenHalt after the ending: ResetObjectState,
+7:A82B ;                       ClearOamAndObjects, $11 pages of tiles from bank 2 ($BCB0) to PPU
+7:A82B ;                       $0000 and from bank 6 ($B050) to PPU $1000, then StageClearSequence
+7:A82B ;                       with stage_clear_id 8 (FinalSceneHandler7). Returns only after Start.
+7:A87E FinalSceneHandler7    ; StageClearHandlers entry 8: FinalSceneSlot0_7, 2, 4 and 6, then
+7:A87E ;                       StageClearWait 8, StageClearFrameDone (no song is started for id 8).
+7:A892 DrawClearSceneObject7 ; Animation $50 at ClearSceneObj entry 6 (PlaceClearSceneObject),
+7:A892 ;                       AnimateAndDrawObject.
+7:A8A3 FinalSceneSlot0_7     ; Slot 0, animation $54, entry $0B, OAM $50. Walks right 2 px a frame
+7:A8A3 ;                       while its timer is $28-$2E or $30 up; sets final_slot2_go at timer
+7:A8A3 ;                       $2E; at X $8B sets final_slot0_done and is no longer updated.
+7:A8FD FinalSceneSlot2_7     ; Slot 2, animation $55, entry $0C, OAM $4C. Once final_slot2_go is set:
+7:A8FD ;                       X +$0C, Y -8 a frame; at X $A0 hidden, final_slot2_done.
+7:A95F FinalSceneSlot4_7     ; Slot 4, animation $56, entry $0D, OAM $80 (not drawn at timer 1);
+7:A95F ;                       sets final_slot6_go at timer $31. Stops with final_slot0_done.
+7:A995 FinalSceneSlot6_7     ; Slot 6 once final_slot6_go is set: animation $57, entry $0E, OAM $E0.
+7:A995 ;                       Stops with final_slot0_done.
+7:ACF6 SongHeader7           words:4 ; SongHeaders entry 6: stream pointers for the 4 channels
+7:B001 SolidTiles7           data:82 ; SolidTileLists entry for stage 3, 0-ended
+7:B053 DeadlyTiles7          data:49 ; DeadlyTileLists entry for stage 3, 0-ended
+7:B084 ObjectList7           data:149 ; 37 records of 4 bytes, then $FF
+8:A0D2 ScreenOrder8          data:13 ; screen numbers 0-$0B in order; $FF ends
+8:A0DF ScreenFlags8          data:16 ; one flag byte per screen number 0-15 (bit 0 set for 0-11); the
+8:A0DF ;                       $FF after them is byte 0 of StagePalette8.
+8:A0EF StagePalette8         data:20 ; see StagePalette1 (byte 0, unused, ends ScreenFlags8)
+8:A103 ShakeEventActor8      ; ShakeEventActor1 with animation $47.
+8:A134 StageHandler8         ; Same state machine as StageHandler1; the event starts on screen $0D.
+8:A156 RunEventStep8         ; As RunEventStep7 with animation $47, but CheckPlayerObjectHit is
+8:A156 ;                       skipped while $0585 is set (EventReappear8).
+8:A18F EventDefeated8        ; ShakeEventActor8, scene_index 8 + LoadPalette, tiles from bank 0,
+8:A18F ;                       StageClearSequence with stage_clear_id 7, then event_state 0,
+8:A18F ;                       stages_cleared bit 7 and stage_exit 5: the main loop then selects
+8:A18F ;                       bank 1 and runs EndingSequence.
+8:A1F7 EventStepHandlers8    jumptable:7 ; by EventStepList8 value
+8:A205 EventWalkToPlayer8    ; 2 px a frame toward player_x, frames from EventWalkFrames8 (flipped when
+8:A205 ;                       moving right), for 32 frames or until actor_x leaves $10-$DF.
+8:A205 ;                       ppu_copy_dest_lo holds the direction (1 = left).
+8:A261 EventWalkAway8        ; 2 px a frame away from player_x (flipped when moving left) until
+8:A261 ;                       actor_x leaves $10-$DF; no time limit.
+8:A2B4 EventFireRight8       ; 16 frames of frame $86. Then, only if player_x >= actor_x: frame $85
+8:A2B4 ;                       to frame 32 (the first spawns aux type 7, animation $48, at actor_x,
+8:A2B4 ;                       actor_y+$18), frame $84 to frame 64.
+8:A316 EventVanish8          ; Frames 7, 8, 9 (16 frames each), then actor_y $F8, hidden, to frame $60.
+8:A35C EventWalkFrames8      data:8 ; actor_frame by event_timer & 7
+8:A364 EventWait8            ; 16 frames of frame 0.
+8:A37E EventReappear8        ; First frame: actor_x = player_x, $0585 = 1. actor_y $98, then frames
+8:A37E ;                       7, 8, 9 for 16 frames each.
+8:A3C7 EventFireLeft8        ; EventFireRight8 with frames 6, 5, 4, only if player_x < actor_x, aux
+8:A3C7 ;                       type 3 (left).
+8:A429 StartEvent8           ; ClearNametables, LoadEventTiles8, draws screen $0D, event_state 1,
+8:A429 ;                       event_step 0, actor at X $80 Y $98, event_hp $38.
+8:A450 ClearEventTimer8      ; event_timer, $0585 and stage_exit = 0 (tail of StartEvent8, called
+8:A450 ;                       after each step).
+8:A45C LoadEventTiles8       ; Copies tiles from bank 13 ($AA70) to PPU $1370.
+8:A47A EventStepList8        data:30 ; 29 step numbers, $FF = start again
+8:A4B3 SinkPlatform3B_8      code ; Type $3B (made by SpawnPlatform3B_8). While ridden sinks 2 px a
+8:A4B3 ;                       frame with the player; at Y $D0 it is removed, the player put at
+8:A4B3 ;                       Y $30 and screen $0C drawn (DrawStageStart).
+8:A4F4 SinkPlatform3C_8      code ; Type $3C: the same, to screen $0E.
+8:A535 SinkPlatform3D_8      code ; Type $3D: the same, to screen $0D (the event screen).
+8:A576 Obj1CHandler8         code ; type $1C: Obj1CUpdate8
+8:A588 Obj1EHandler8         code ; type $1E: Obj1EUpdate8
+8:A591 Obj1FHandler8         ; type $1F: Obj1FUpdate8
+8:A59A Obj20Handler8         code ; type $20: Obj20Update8
+8:A5A3 Obj21Handler8         ; type $21: Obj21Update8
+8:A5AC Obj22Handler8         code ; type $22: Obj22Update8
+8:A5B5 Obj23Handler8         code ; type $23: Obj23Update8
+8:A5BE Obj24Handler8         code ; type $24: Obj24Update8
+8:A5C7 Obj25Handler8         code ; type $25: Obj25Update8
+8:A5D0 Obj26Handler8         code ; type $26: Obj26Update8
+8:A7DE SpawnPlatform3B_8     code ; Called by ObjectDefeated ($DBB0) when a type $26 object is
+8:A7DE ;                       defeated: slot 7 becomes type $3B at X $B8 Y $C0, phase 0. Returns X = 7.
+8:A809 Obj20Update8          ; Animation $2C, SetObjectXD4Once, $071D = 0, ObjWalkFallTurn.
+8:A81A Obj1CUpdate8          ; Animation $2F, faces the player ($072F 1 = player to the left, drawn
+8:A81A ;                       flipped). $0714 counts $16 frames, then 6 frames at timer $0A, the
+8:A81A ;                       first spawning aux type 3 or 7 toward the player, animation $30, at
+8:A81A ;                       its X, Y+8; then starts again.
+8:A8B8 RandomObjectPos8      ; obj_x = RandomUpTo($B0) and obj_y = RandomUpTo($90), each kept only
+8:A8B8 ;                       if it is at least $30 (signed compare).
+8:A8D7 Obj1EUpdate8          ; Animation $31. Every $30 frames ($0714): RandomObjectPos8 and spawns
+8:A8D7 ;                       aux types 3-7, animation $32, at X+$10, Y+$10.
+8:A929 Obj1FUpdate8          ; Animation $2E, ObjJumpWalkThrow without throwing (air frame 3).
+8:A93F Obj21Update8          ; Animation $2C, ObjJumpWalkThrow with $10 throw steps, air frame $0D,
+8:A93F ;                       aux animation $2D.
+8:A95C Obj22Update8          ; Animation $37, Obj22to25Step8 with Y = 0, AnimateObject, DrawObject.
+8:A96D Obj23Update8          ; The same with Y = 1.
+8:A97E Obj24Update8          ; The same with Y = 2.
+8:A98F Obj25Update8          ; The same with Y = 3.
+8:A9A0 Obj22to25Step8        ; Y = piece 0-3. First call: X = Y = $7F. $071D counts frames: below
+8:A9A0 ;                       $50 MoveToGroupPoint8 and $0795 = 1; from $50 ObjFallSlide8; from
+8:A9A0 ;                       $70, 16 more frames ($074A) with $0795 = 3, then it starts again.
+8:A9EF ObjFallSlide8         ; $0726 +1, obj_y + $0726 while above Y $B0 ($0795 = 2 unless it is 3);
+8:A9EF ;                       below that obj_x + byte Y of the table at $F884.
+8:AA1E MoveToGroupPoint8     ; Speed limit 2, target X/Y = bytes Y of the tables at $F87A / $F87F,
+8:AA1E ;                       $0726 = 1, MoveObjectTowardTarget.
+8:AA47 Obj26Update8          ; Animation $36. First call: X = Y = $6F. By $0795 (set by types
+8:AA47 ;                       $22-$25): 1 MoveToGroupPoint8 point 4; 2 X 1 px toward player_x;
+8:AA47 ;                       3 falls, faster each frame, until Y $90. Then AnimateObject, DrawObject.
+8:AAB9 StageClearHandler8    ; StageClearHandlers entry 7: DrawClearSceneObjects8, $10 joypad polls
+8:AAB9 ;                       (Start: StageClearSkip), StageClearFrameDone.
+8:AAD0 DrawClearSceneObjects8 ; ClearSceneSlot0_8, 1 and 2. $0796 counts calls; when the byte at
+8:AAD0 ;                       $FFA4+$0796 is 0 they are drawn hidden (hide_sprite_once).
+8:AB03 ClearSceneSlot0_8     ; Slot 0: animation $51 at ClearSceneObj entry 8, OAM $4C.
+8:AB1E ClearSceneSlot1_8     ; Slot 1: animation $52, entry 9, OAM $64.
+8:AB39 ClearSceneSlot2_8     ; Slot 2: animation $53, entry $0A, OAM $C0.
+8:AD34 SongHeader8           words:4 ; SongHeaders entry 7: stream pointers for the 4 channels
+8:AF5A SolidTiles8           data:3 ; SolidTileLists entry for stage 7, 0-ended
+8:AF5D DeadlyTiles8          data:3 ; DeadlyTileLists entry for stage 7, 0-ended
+8:AF60 ObjectList8           data:213 ; 53 records of 4 bytes, then $FF
+
+# ---- shared tables used by stage code ----
+F:F7BA CircleOffsetsY        data:36 ; Y offsets of 36 points on a circle (CircleAroundCentre4)
+F:F7DE CircleOffsetsX        data:36 ; X offsets of the same points
