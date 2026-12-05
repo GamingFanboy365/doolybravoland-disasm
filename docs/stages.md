@@ -72,7 +72,9 @@ screen. The stage's palette is in its bank too (`Palettes`).
 
 Banks 1-8 are byte-identical at `$A000-$A02C` and `$A040-$A0B5`.
 
-- `$A000`: one byte per object type, added up by the code at `$E437`.
+- `$A000`: one byte per object type (index `type - 1`): how many OAM bytes
+  that object's sprites take. `GetObjectOamOffset` adds them up to place
+  each object in the OAM buffer.
 - `$A046`: the object handler pointer table used by `UpdateObjects`
   (`ObjectHandlers1`-`ObjectHandlers8`, 70 entries indexed by `obj_type`).
   Most entries are the same in every stage bank, but the code at the
@@ -81,6 +83,36 @@ Banks 1-8 are byte-identical at `$A000-$A02C` and `$A040-$A0B5`.
   traced statically; the ones found so far come from running the game
   (`annotations/entries.txt`). Entries 58 and 65-69 point into the fixed
   bank in all eight tables.
+
+## Objects
+
+Each stage set has a list of objects in its bank (`StageObjectLists`). A
+record is 4 bytes, and `$FF` ends the list:
+
+| Byte | Meaning |
+|---|---|
+| 0 | screen number (compared with `screen_id`) |
+| 1 | X within the screen; spawns when `scroll_x & $FE` equals it |
+| 2 | Y |
+| 3 | object type (1-based; `obj_type`) |
+
+`SpawnStageObjects` keeps a pointer to the next record in `stage_objects`.
+While scrolling, a record spawns when the scroll position reaches its X,
+and the object enters at X `$E8`. When a stage starts (`spawn_at_place`),
+the records of the first screen spawn at their own X instead. A new object
+takes the first free slot, gets `obj_param` from `ObjTypeInitParam`, and is
+removed again if all objects no longer fit in OAM.
+
+## Background collision
+
+`GetBgTileAtPoint` returns the 8x8 tile under a screen point. It reads the
+stage's screen data (screen, then metatile, then the quarter of the
+metatile), not VRAM. Each stage has two 0-ended lists of tile numbers in
+its bank:
+
+- `SolidTileLists`: tiles the player cannot move into (`CheckSolidTile`).
+- `DeadlyTileLists`: tiles that start the death sequence on contact
+  (`CheckDeadlyTile`, used by `IsTilePassable`).
 
 ## Other banks
 
