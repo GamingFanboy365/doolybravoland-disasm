@@ -409,3 +409,14 @@ F:DB4F RemoveObject          ; Hides the object's sprites. Unless proj_hit_resul
 F:DB4F ;                       the slot is freed; otherwise ObjectDefeated.
 F:DB84 ObjectDefeated        ; Turns the object into type $3A and plays sound effect 3.
 F:DB84 ;                       Types $16 and $26 first run banked code ($A4F2 / $A7DE).
+F:CBC0 SaveObjTypeAndPos     ; $056D-$056F = type, X, Y of cur_obj_slot
+F:CBD6 RestoreObjTypeAndPos  ; the reverse of SaveObjTypeAndPos
+F:CEDA DrawScrollColumn      ; When scroll_request is 1: queues to the VRAM buffer the
+F:CEDA ;                       metatile column at scroll_x of the screen two steps on,
+F:CEDA ;                       14 metatiles high, for both nametables' column addresses.
+F:ECA8 FindFreeAuxSlot       ; cur_aux_slot = first slot with aux_type 0, or $FF if none.
+F:EAFD ResetObjectState      ; Sets the per-slot object state arrays to their start values
+F:EAFD ;                       and frees every aux slot (9 slots each).
+F:E937 CopyTilesTo1340       ; PpuCopyBlock from Y:X to PPU $1340 (pages 1, first $60).
+F:E94F LoadSceneSpriteTiles  ; Copies tiles from bank 13 ($8B40) to PPU $10C0, then more
+F:E94F ;                       tiles from bank 13 for scene_index 2, 3 and 4 (CopyTilesTo1340).

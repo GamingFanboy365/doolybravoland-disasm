@@ -122,7 +122,7 @@ B7   sfx_slot              ; the slot StepSoundEffect plays (the last one starte
 07CA obj_test_edge       ; ObjectEdgeHitsSolid: 1 right, $FF bottom, else left
 07CC edge_test_x
 07CD edge_test_y
-0582 actor_x             ; DrawActorSlot0
+0582 actor_x             ; DrawActorSlot0 (sub_E896 also uses it as a 0/1 toggle)
 0583 actor_y
 0584 actor_frame         ; bit 7: flip horizontally
 05BD proj_hit_result     ; ProjectileHitsObject: 0 none, 1 defeated, 2 hit
