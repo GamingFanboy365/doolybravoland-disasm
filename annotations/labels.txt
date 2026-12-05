@@ -465,3 +465,68 @@ F:DF2D ;                       CanMoveUp: tests points (player_x, player_y+$20) 
 F:DF2D ;                       (player_x+8, same Y); free without testing when player_y is
 F:DF2D ;                       not a multiple of 8. UpdateJump lowers player_y by $20 first
 F:DF2D ;                       to test the head. Carry set and not_standing = 1 when free.
+# ---- fixed bank $C000-$CFFF: main loop, HUD, game over, object helpers ----
+F:C056 EnterWorldMap         ; Clears event_state and runs WorldMap. Reached from Reset, from
+F:C056 ;                       the main loop when stage_exit is 4, and from GameOverMenu.
+F:C061 StartStage            ; ResetStageState, loads the stage's tiles, draws its first
+F:C061 ;                       screen, picks its song and object list. Re-entered after a
+F:C061 ;                       death (player_dying 3) to restart the stage.
+F:C092 MainLoop              ; One pass per frame: clears nmi_count, flips frame_parity, runs
+F:C092 ;                       the player, stage handler, objects, scrolling and item timers,
+F:C092 ;                       then PadShortFrame. stage_exit 4/5 leaves for the map/ending.
+F:C0C3 PauseCheck            ; Start (after release) bumps pause_toggle; loops here while odd.
+F:C1CB PadShortFrame         ; nmi_count/2 below 10: busy-waits DelayX with FramePadDelays[n].
+F:C1DC FramePadDelays        data:10
+F:C1E6 TimesSixteen          ; temp_ptr = A * 16 (16 bits).
+F:C1F6 AnimateScene7Tiles    ; Run each pass on scene_index 7. Every 4 calls flips
+F:C1F6 ;                       tile_anim_phase and queues 64 bytes (4 tiles) from bank $0A
+F:C1F6 ;                       ($BFB0 or $B400 by phase) to PPU $0400, waits for the NMI,
+F:C1F6 ;                       then selects bank 8 again.
+F:C264 ResetStageState       ; Clears player, jump, scroll, projectile, hurt and item-timer
+F:C264 ;                       state and the object types; player at X $40 Y $40, health 3,
+F:C264 ;                       sound_state $FF. (Writes freeze_timer twice, never +1.)
+F:C31F ResetLivesAndScene    ; scene_index = 0, lives = 3.
+F:C43C DrawItemObject        ; SetObjectAnim A, AnimateObject, DrawObject, ObjectHandlerDone.
+F:C448 ItemHandler41         ; object handlers for the item types $41-$45: DrawItemObject
+F:C44D ItemHandler42         ; with animation $5D-$61 (pickup is in CheckPlayerObjectHit)
+F:C452 ItemHandler43
+F:C457 ItemHandler44
+F:C45C ItemHandler45
+F:C47F DefeatedObjHandler    ; Handler for type $3A (set by ObjectDefeated): animation $38;
+F:C47F ;                       when the timer is back at 1 it hides the sprite once and sets
+F:C47F ;                       $071D, and the slot is then freed ($E4D1).
+F:C5D8 ObjWalkFallTurn       ; First call puts the object at X $D4 ($ED10). Falls with speed
+F:C5D8 ;                       $0738 (up to 6) while nothing is below; on the ground snaps Y
+F:C5D8 ;                       to 8, walks 2 px a frame (left, flipped, when $072F is 0) and
+F:C5D8 ;                       turns at walls ($071D 3: also turns while falling).
+F:C65A ObjJumpRise           ; obj_y -= $076F, then $076F -= 1. While nonzero, ObjMoveX; at 0
+F:C65A ;                       reloads it from $0778 and sets $0753 (falling).
+F:C677 ObjMoveX              ; $075C = 1: obj_x -= obj_move_speed, else obj_x += it.
+F:C696 ObjJumpWalkThrow      ; Hopping walker: rises ($0B px down to 1), falls up to 6 px a
+F:C696 ;                       frame, 2 px sideways in direction $0738, walks on the ground and
+F:C696 ;                       reverses at a wall; hops again every $30 frames. After a wall
+F:C696 ;                       turn it restarts, and with $0701 set plays jumper_throw_steps
+F:C696 ;                       frames of ObjThrowStep first.
+F:C7B4 ObjThrowStep          ; Shows frame $FF92[$074A] and steps $074A. At step 6, once
+F:C7B4 ;                       ($0714 = $2C), spawns aux type 7 (facing right) or 3 at the
+F:C7B4 ;                       object's X, Y+8 with aux_anim = jumper_aux_anim.
+F:C7FB SetFrameDrawFacing    ; obj_anim_timer = A, AnimateObject, then DrawObject, or
+F:C7FB ;                       DrawObjectHFlip when $0738 is 0. Keeps X.
+F:C8CF SetupHudIconRow       ; 5 sprites from OAM byte $40+X: Y $F8, tile $056E, X 8,18,..
+F:C8FD ShowHudIcons          ; Sets Y = $056E on the first $056D of those sprites.
+F:C9D9 LongDelay16           ; LongDelay with X = 16.
+F:C9DB LongDelay             ; X times DelayX(0).
+F:CB0F GameOverMenu          ; Two-option cursor (anim $64). Select/Left/Right toggle; Start
+F:CB0F ;                       on the first restores 3 lives and returns to the world map
+F:CB0F ;                       (stages_cleared kept), on the second jumps to Reset.
+F:CB83 GameOverCursorX       data:2
+F:CB85 GameOverCursorY       data:2
+F:CB87 DrawTileBlock2Rows    ; Writes 2 rows of $056E tiles numbered up from $056D at PPU
+F:CB87 ;                       address temp_ptr (rendering must be off).
+F:CBB0 NextRowTempPtr        ; temp_ptr += 32.
+F:CBEC RedrawHudIfHidden     ; Sets hud_dirty when sprite 21 (first health icon) has Y $F8.
+F:CBFA FinalSequenceThenHalt ; Jumped to from bank 1 ($A807) after the ending: selects bank 7,
+F:CBFA ;                       runs its $A82B (StageClearSequence id 8), then loops forever.
+F:CE5F QueuePrevScreenAttrs  ; Used when scroll_x wraps to 0, scroll_request 1: steps
+F:CE5F ;                       screen_id back, queues its first 56 attribute bytes to $23C0
+F:CE5F ;                       (scroll_x is $FF here), waits for the NMI, steps forward again.

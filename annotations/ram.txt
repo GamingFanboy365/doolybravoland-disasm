@@ -93,7 +93,7 @@ B7   sfx_slot              ; the slot StepSoundEffect plays (the last one starte
 07CB song_loop_count       ; incremented each time a song reaches its end and restarts
 0554 obj_anim_started 10 ; per object slot: the animation timer has been loaded
 0600 sprite_tile_pal     ; per-tile sprite palettes for the object being drawn (indexed by tile)
-0766 obj_anim_timer   10 ; per object slot
+0766 obj_anim_timer   9  ; per object slot
 078F draw_x              ; position of the next sprite tile
 0790 draw_y
 0791 sprite_cols
@@ -142,3 +142,13 @@ B7   sfx_slot              ; the slot StepSoundEffect plays (the last one starte
 058F sprite_band_count 28  ; FindCrowdedSpriteRows: OAM entries per 8-pixel band (last two overlap crowded_bands)
 05A9 crowded_bands         ; list of bands with 9+ sprites, ended by $F8
 05B1 flicker_oam_pos       ; OAM offset HideSpritesInCrowdedRows starts at; +128 per call
+# ---- fixed bank $C000-$CFFF ----
+2D   temp_ptr          2   ; general pointer/word: jump vector (RunStageHandler), PPU address (DrawTileBlock2Rows), TimesSixteen result
+0586 stage_exit            ; stage code sets 4 (back to the world map) or 5 (ending); also used as a 0/1 flag by some stage code
+058D tile_anim_count       ; AnimateScene7Tiles: calls modulo 4
+058E tile_anim_phase       ; AnimateScene7Tiles: which of two tile sets is shown
+05EB invincible_blink      ; counts main-loop passes while invincible; bit 0 goes to player_blink
+0798 obj_move_speed        ; pixels ObjMoveX moves (ObjJumpWalkThrow sets 2)
+07D4 jumper_throw_steps    ; set by the caller of ObjJumpWalkThrow: length of the throw sequence
+07D5 jumper_air_frame      ; ObjJumpWalkThrow: obj_anim_timer value used while in the air
+07D6 jumper_aux_anim       ; ObjJumpWalkThrow: aux_anim of the aux object ObjThrowStep spawns
