@@ -9,6 +9,7 @@
 0E   screen_flags      2   ; current stage's flag bytes, indexed by screen number
 1B   ppu_copy_src      2   ; source pointer used by PpuCopyBlock
 1D   pose_tiles        2   ; source of the current player pose's tiles (bank $0D)
+23   stage_objects     2   ; next record of the stage's object list (SpawnStageObjects)
 33   joy_buttons           ; controller state from ReadJoypad (A=$80 B=$40 Sel=$20 Start=$10 U D L R)
 35   joy_temp              ; scratch byte used by ReadJoypad
 80   song_header       2   ; pointer to the current song's header
@@ -72,6 +73,7 @@ B7   sfx_slot              ; the slot StepSoundEffect plays (the last one starte
 05C8 player_hurt           ; set when an object touches the player; HandlePlayerHurt acts on it
 05C9 player_dying          ; nonzero while the death sequence runs
 05CA health                ; starts at 3; item $41 adds one (up to 5); 0 starts the death sequence
+05CE spawn_at_place        ; set when a stage starts: objects of the first screen spawn at their own X
 05CB lives                 ; starts at 3; item $42 adds one (up to 6); UpdatePlayerDeath takes one; 0 = game over
 05CC hurt_timer            ; frames of flashing left after a hit
 05E1 death_rise_count      ; frames the player has risen in the death sequence (up to 8)
@@ -83,6 +85,7 @@ B7   sfx_slot              ; the slot StepSoundEffect plays (the last one starte
 05E6 freeze_timer      2   ; $05E6 = passes/256, $05E7 = passes; counted down in the main loop
 05E8 invincible_timer  2   ; $05E8 = passes/256, $05E9 = passes
 05EC frame_parity          ; flips between 0 and 1 every main-loop pass
+05ED obj_param         9 ; per object slot, from ObjTypeInitParam
 05F8 nmi_count             ; incremented by every NMI
 05F9 hud_dirty             ; nonzero: the HUD is redrawn (see $C913) and this is cleared
 0632 aux_type          8 ; second object list: type per slot, 0 = free (see SpawnAuxObject)

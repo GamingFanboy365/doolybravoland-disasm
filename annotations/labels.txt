@@ -291,3 +291,28 @@ F:D8AB StageScreenFlags      words:8:6,3,2,7,1,4,5,8 ; by stage: one flag byte p
 F:D8BB Palettes              words:12:6,3,2,7,1,4,5,8,F,F,F,F ; by scene_index; 0-7 are in the stage's bank
 F:D93D ScreenTiles           words:22:F ; by screen number; read through the current stage bank
 F:D969 ScreenAttrs           words:22:F ; by screen number; read through the current stage bank
+
+# ---- object placement ------------------------------------------------------------
+F:E366 SpawnStageObjects     ; Walks the stage's object list (4-byte records: screen, X, Y,
+F:E366 ;                       type; $FF ends). A record for screen_id is spawned when the
+F:E366 ;                       scroll reaches its X (the object enters at X $E8), or at once
+F:E366 ;                       at its own X while spawn_at_place is set (stage start). Takes
+F:E366 ;                       the first free slot; the spawn is undone if the objects would
+F:E366 ;                       no longer fit in OAM (GetObjectOamOffset).
+F:E437 GetObjectOamOffset    ; Adds up the OAM bytes (table at $A000 of the stage bank, by
+F:E437 ;                       type) of every used slot below cur_obj_slot, starting at $68.
+F:E437 ;                       Result in $056A; carry set if it is not within $68-$DF.
+F:E56B StageObjectLists      words:8:1,2,3,4,5,6,7,8 ; by stage set, in the set's bank
+F:DA10 ObjTypeInitParam      data:70 ; by type-1: copied to obj_param when an object spawns
+F:DE6A IsTilePassable        ; A = background tile at a test point. If it is on the stage's
+F:DE6A ;                       deadly list (and the player is not already dying) the death
+F:DE6A ;                       sequence starts. Carry clear if the tile is on the stage's
+F:DE6A ;                       solid list, set otherwise.
+F:DEAC FindTileInList        ; Carry clear if $056C is in the 0-ended list at ($2D).
+F:E57E SolidTileLists        words:8:6,3,2,7,1,4,5,8 ; by stage, in that stage's bank
+F:E58E DeadlyTileLists       words:8:6,3,2,7,1,4,5,8 ; by stage, in that stage's bank
+F:DE7E CheckSolidTile        ; Carry clear if tile A is on the stage's solid list.
+F:DE95 CheckDeadlyTile       ; Carry clear if tile A is on the stage's deadly list.
+F:DFC6 GetBgTileAtPoint      ; Returns in A the 8x8 background tile under the screen
+F:DFC6 ;                       point ($056D, $056E): finds the screen and metatile from the
+F:DFC6 ;                       stage's screen data (not from VRAM), then the tile inside it.
