@@ -51,7 +51,7 @@ def measure(an):
         ("Data labels named", len(data & named), len(data)),
         ("RAM addresses named", len(ram & ram_named), len(ram)),
         ("Data blocks/tables described", len(blocks), None),
-        ("PRG bytes traced as code", code_bytes, total),
+        ("PRG bytes that are code (most of the ROM is data)", code_bytes, total),
         ("PRG bytes identified (traced code or a described data block)", known_bytes, total),
     ]
 

@@ -105,11 +105,17 @@ reach everything that ran. The list only holds addresses.
 | Data labels named | 460 | 460 | 100.0% |
 | RAM addresses named | 361 | 361 | 100.0% |
 | Data blocks/tables described | 638 | - | - |
-| PRG bytes traced as code | 28976 | 262144 | 11.1% |
+| PRG bytes that are code (most of the ROM is data) | 28976 | 262144 | 11.1% |
 | PRG bytes identified (traced code or a described data block) | 262144 | 262144 | 100.0% |
 
 Measured by `tools/progress.py`; do not edit by hand.
 <!-- progress:end -->
+
+The code row stays low because most of the cartridge is not code: seven of
+the sixteen banks hold only tiles, and the stage banks are mostly level
+layouts, animation data and music. Code that nothing ever reaches is
+labelled `Unreached...` but not counted as code. The last row shows how
+much of the ROM is accounted for.
 
 ## To do
 
