@@ -137,7 +137,8 @@ F:C9E8 ;                       shows the screen.
 # ---- second object list ------------------------------------------------------
 # Eight more slots, separate from the main objects, with handlers in the fixed
 # bank. Stage code adds entries with SpawnAuxObject (types 1-9 are used).
-F:EC60 SpawnAuxObject        ; A = type. Puts a new entry in a free slot of aux_type.
+F:EC60 SpawnAuxObject        ; A = type. Puts a new entry in a free slot of aux_type, at
+F:EC60 ;                       aux_spawn_x/aux_spawn_y, with its OAM size from aux_anim.
 F:ECBF UpdateAuxObjects      ; Runs the handler for each of the 8 slots whose aux_type is set.
 F:ECEA RunAuxObjectHandler   ; Jumps through AuxObjectHandlers with the type in $07AB.
 F:F896 AuxObjectHandlers     jumptable:10 ; entry 0 (empty slot) is never used; points at an RTS
@@ -530,3 +531,93 @@ F:CBFA ;                       runs its $A82B (StageClearSequence id 8), then lo
 F:CE5F QueuePrevScreenAttrs  ; Used when scroll_x wraps to 0, scroll_request 1: steps
 F:CE5F ;                       screen_id back, queues its first 56 attribute bytes to $23C0
 F:CE5F ;                       (scroll_x is $FF here), waits for the NMI, steps forward again.
+# ---- fixed bank $E000-$FFFF (objects, aux objects, world map, fades, stage clear) ----
+F:E0FD SetAdjacentScreenTiles ; Finds screen_id in the stage's screen list and points
+F:E0FD ;                        screen_tiles at the screen before it ($058A = 0) or after it.
+F:E168 FindPlatformUnderPlayer ; Looks for an object of type $38-$40 whose top (obj_y) is at
+F:E168 ;                        player_y+$20 and that overlaps the player in X. Found: $056B =
+F:E168 ;                        its type, obj_hp = $77 (type $3E: $05B3 = 1 instead), X = slot.
+F:E168 ;                        Other such objects get obj_hp 0. None: $056B = 0.
+F:E2E4 CheckPlayerAuxHit      ; Per aux slot from UpdateAuxObjects. Unless invincible or
+F:E2E4 ;                        already hurt, sets player_hurt when the aux object's box
+F:E2E4 ;                        overlaps the player's.
+F:E307 SetAuxHitbox           ; Box of aux slot cur_aux_slot: $0571/$0572 = its X/Y, then
+F:E307 ;                        SetAuxHitboxEnd.
+F:E31A SetAuxHitboxEnd        ; $0573/$0574 = right/bottom edge by aux_oam_bytes: 4 -> 8x8,
+F:E31A ;                        8 -> 8x16, 12 -> 24x8 pixels; other sizes leave them alone.
+F:E4B5 ShiftObjectWithScroll  ; When scrolled_this_frame is 1, obj_x -= 2, and player_x -= 2
+F:E4B5 ;                        as well while obj_carries_player is set.
+F:E4D1 RemoveObjectIfOffscreen ; Removes the object (RemoveObject, then A to its state bytes) if
+F:E4D1 ;                        its X is outside $08-$EF or Y outside $08-$D7. A type $3A
+F:E4D1 ;                        object is removed once its $071D is nonzero.
+F:E515 AnimateCurObject       ; AnimateObject for cur_obj_slot; types $38 and up first wait
+F:E515 ;                        DelayX 2.
+F:E52B AnimateDrawCurObjectHFlip ; AnimateCurObject, then DrawObjectHFlip.
+F:E532 AnimateDrawCurObject   ; AnimateCurObject, then DrawObject.
+F:E539 SetCurObjAnim58        code ; $0569 = 0, SetObjectAnim $58 for cur_obj_slot. Called from
+F:E539 ;                        object handler code in the stage banks.
+F:E54A SetCurObjAnim62        ; $0569 = 0, SetObjectAnim $62 for cur_obj_slot.
+F:E59E SetWorldMapPalette     ; Writes 20 palette bytes from FadePalettes entry stage_clear_id
+F:E59E ;                        (WorldMap sets it to $0B) without fading.
+F:E5AC TitleScreen            ; Run once after reset, before the first WorldMap: copies 4 KiB
+F:E5AC ;                        of tiles from bank 14 ($9000) to PPU $0000, draws screen $14
+F:E5AC ;                        and runs bank 1's loop at $B40C, which returns after Start.
+F:E885 MapCursorX             data:8 ; by stage: X of the world map cursor
+F:E88D MapCursorY             data:8 ; by stage: Y of the world map cursor
+F:E896 DrawMapCursor          ; Draws the world map cursor (slot 0, animation $64) at
+F:E896 ;                        obj_x/obj_y; it blinks: hidden every other $91 calls.
+F:E8D3 DrawClearedMark        ; Draws cur_obj_slot with animation $63 at OAM offset $056D.
+F:E8F0 DrawClearedMarks       ; For each stage 0-6 set in stages_cleared, draws a mark in slot
+F:E8F0 ;                        stage+1 at (MapCursorX+8, MapCursorY), OAM offset $10*slot.
+F:EA3E LoadWorldMapTiles      ; Copies tiles from bank 13 ($8EE0) to PPU $1F80 and $11 pages
+F:EA3E ;                        from bank 14 ($8000) to PPU $0000, then selects bank 1.
+F:EA76 SetupCopyFrom8000      ; PpuCopyBlock parameters: source $8000, $11 pages, dest low 0.
+F:EC9B SetAuxSpawnFromObject  ; aux_spawn_x/y = obj_x/obj_y of slot X.
+F:ED10 SetObjectXD4Once       ; The first time for a slot ($0741 is not $20): obj_x = $D4.
+F:ED22 RandomUpTo             code ; A = limit (1-255). Steps the 32-bit shift register at
+F:ED22 ;                        rng_state and takes values masked to the limit's bit width
+F:ED22 ;                        until one is below the limit; returns it + 1 (1..limit) in
+F:ED22 ;                        A and rng_result. Called from untraced object handler code.
+F:ED79 MoveObjectTowardTarget ; Per axis: velocity ($0701,x / $070B,x, signed) +1 toward the
+F:ED79 ;                        target ($05CF,x / $05D8,x) else -1, clamped to $078A..$0789
+F:ED79 ;                        (X) and $078C..$078B (Y); then adds it to obj_x/obj_y.
+F:EE7A InitObjectVarsOnce     ; The first time for a slot (obj_vars_ready not $20): zeroes the
+F:EE7A ;                        per-object work bytes $0714-$075C (9 arrays) and $05CF/$05D8.
+F:EEAA DrawClearScene         ; Stage clear screen: attributes (WriteClearSceneAttrs),
+F:EEAA ;                        rendering off, then the 14x8 tile picture.
+F:EEBB PlaceClearSceneObject  ; The first time for slot X ($0714 not $10): position from
+F:EEBB ;                        ClearSceneObjX/Y[clear_obj_index], animation timer 0, $0795 = 3.
+F:EEE1 LongDelayX             ; DelayX $FF, X times.
+F:EF03 RunPaletteFade         ; Writes the palette (WriteFadedPalette) nine times, about every
+F:EF03 ;                        $F0 DelayX: subtracting 0,0,$10,$10..$40 (fade_mode $FF, darker)
+F:EF03 ;                        or $40,$40,$30..0 (fade_mode $11, brighter) from each colour.
+F:EF59 WriteFadedPalette      ; Queues fade_len bytes from FadePalettes[stage_clear_id] for PPU
+F:EF59 ;                        $3F00 + fade_first_pal*4 and waits for the NMI. fade_mode 0
+F:EF59 ;                        copies; otherwise colours drop by the current amount, and
+F:EF59 ;                        results below 0 become the palette's byte $10.
+F:EFEA WriteClearSceneAttrs   ; Writes 20 bytes from ClearSceneAttrs[stage_clear_id] to $23CA.
+F:F01F DrawClearSceneTiles    ; GetClearSceneTiles, then DrawTileBlock14x8.
+F:F026 GetClearSceneTiles     ; ($70) = ClearSceneTiles[stage_clear_id]
+F:F037 DrawTileBlock14x8      ; Writes 8 rows of 14 tiles (each byte at ($70) plus 1) to the
+F:F037 ;                        nametable from $20E9, straight to the PPU.
+F:F091 ShiftAuxWithScroll     ; aux_x -= 2 when scrolled_this_frame is 1, += 2 when it is 2.
+F:F0C3 AuxMoveUp3             ; aux type 1
+F:F0D3 AuxMoveUpLeft2         ; aux type 2
+F:F0E6 AuxMoveLeft3           ; aux type 3
+F:F0F6 AuxMoveDownLeft2       ; aux type 4
+F:F109 AuxMoveDown3           ; aux type 5
+F:F119 AuxMoveDownRight2      ; aux type 6
+F:F12C AuxMoveRight3          ; aux type 7, drawn without flip
+F:F13F AuxMoveUpRight2        ; aux type 8
+F:F152 AuxMoveLeft3NoFlip     ; aux type 9, drawn without flip
+F:F0C3 ;                        Aux handlers: draw at the current position, then move by
+F:F0C3 ;                        the given pixels per frame (types 1-6, 8 drawn H-flipped).
+F:F485 SetPaletteNoFade       ; fade_mode 0, RunPaletteFade.
+F:F493 FadeInPalette          ; fade_mode $11, RunPaletteFade.
+F:F4A1 FadeOutPalette         ; fade_mode $FF, RunPaletteFade.
+F:F8F4 ClearSceneObjX         data:16 ; by clear_obj_index (PlaceClearSceneObject)
+F:F904 ClearSceneObjY         data:16
+F:FF44 ClearSceneTiles        words:9:1,2,3,4,5,6,7,8,7 ; by stage_clear_id: 14x8 tile numbers
+F:FF56 ClearSceneAttrs        words:9:1,2,3,4,5,6,7,8,7 ; by stage_clear_id: 20 attribute bytes
+F:FF68 FadePalettes           words:12:1,2,3,4,5,6,7,8,7,F,F,F ; by stage_clear_id; 9-11 are
+F:FF68 ;                        used by the title screen and the world map
