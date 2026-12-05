@@ -432,11 +432,11 @@ F:D240 StepIdleAnim          ; Idle animation step: idle_anim_step counts 1-3 (p
 F:D240 ;                       at 0 the idle animation ends (idle_anim_on = 0).
 F:D2E9 JumpLand              ; landed during the fall half: jump ends, pose 1, Y aligned
 F:D33A JumpHitCeiling        ; undoes the step, then jump_timer = 23 - jump_timer (start falling)
-F:D8EB Palette08             ; Palettes entries 8-11. LoadPalette reads 33 bytes from
+F:D8EB Palette08             data:17 ; Palettes entries 8-11. LoadPalette reads 33 bytes from
 F:D8EB ;                       offset 1, so these four overlap each other.
-F:D8FC Palette09
-F:D910 Palette10
-F:D929 Palette11
+F:D8FC Palette09             data:20
+F:D910 Palette10             data:25
+F:D929 Palette11             data:20 ; up to ScreenTiles
 F:DBB6 MakeObjectType3A      ; X = slot: obj_type = $3A, restarts its animation (clears
 F:DBB6 ;                       obj_anim_started and $0536, then sub_EE7A) and plays sound
 F:DBB6 ;                       effect 3 in slot 2.
@@ -2557,7 +2557,7 @@ D:8A80 PoseBlock14
 # ---- stage clear palettes for stage sets 0 and 1 ----
 1:BF1F ClearScenePalette1    data:32 ; FadePalettes entry 0
 2:AECA ClearScenePalette2    data:32 ; FadePalettes entry 1
-F:E884 StageTitle7End        ; StageTitle7's $FF end byte; DrawClearedMarks also reads it as MapCursorX-1 (indexed by stage+1)
+F:E884 StageTitle7End        data:1 ; StageTitle7's $FF end byte; DrawClearedMarks also reads it as MapCursorX-1 (indexed by stage+1)
 # ---- round 5: object handlers reached only through the $A046 tables ----
 # Handler table entries for object types that the bank's own object list never
 # spawns (like ShuttlePlatformX1). They are real code at the entry's address;
@@ -2722,3 +2722,111 @@ B:BBC0 TileFiller11          data:1088 ; zero filler after the stage set sprite 
 C:BD00 TileFiller12          data:768 ; zero filler after StageSet7SpriteTiles; never copied
 D:8FA0 UnusedTiles13         data:96 ; never copied: 48 bytes of $FF, then 48 of $00
 D:B700 TileFiller13          data:2304 ; $FF filler after EventActorTiles8; never copied
+# ---- round 6: last unidentified ranges, banks 1-4 and F ----
+# Stage-bank animation data. AnimTileSeqs, AnimFrameSeqs, AnimHeaders, AnimAttrs
+# and SpritePalettes in the fixed bank point at the same addresses in every stage
+# bank, so each bank holds the data of the animations its own code uses there.
+# Lengths follow the readers: tile and frame sequences are indexed by the timer
+# (0 up to the header's timer start, or up to the value the code stores minus 1);
+# frame sequences and per-frame attribute pointers are only read in attr mode 2/3
+# (UnpackTileAttrs), a mode-1 animation reads one attribute byte; aux objects
+# only read tile entry 0 (GetAnimFirstTile); palettes are 12 bytes.
+1:BDD7 StageAnimTiles1       data:41 ; tile sequences of animations 1 (12), 2 (2; aux objects, only entry 0 read), 3 (12), 4 (4: Obj03RunLeft1/Right1 store timer 4), $3A (7; actor_frame 0-6, 3 is never used) and $49 (4)
+1:BE00 StageSpritePals1      data:24 ; SpritePalettes entries 0 and 1
+1:BE18 StageAnimFrames1      data:12 ; frame sequence of animation 1 (attr mode 2)
+1:BE24 UnusedAnimFrames1a    data:2 ; frame sequences of animations 2 and 3; attr mode 1, so never read
+1:BE26 StageAnimFrames1b     data:11 ; frame sequences of animations 4 (4) and $3A (7)
+1:BE31 UnusedAnimFrames1c    data:4 ; frame sequence of animation $49; attr mode 1, so never read
+1:BE35 StageAnimHeaders1     data:30 ; AnimHeaders entries 1, 2, 3, 4, $3A, $49 (5 bytes each)
+1:BE53 StageAnimAttrs1       data:72 ; AnimAttrs data: animation 1 (3 frame pointers + lists), 2 and 3 (one byte), 4 (1 pointer + list), $3A (7 pointers + lists), $49 (one byte)
+1:BF3F IntroAnimTiles1       data:25 ; tile sequences of the intro animations $59 (16, timer start $0F) and $5A (9: IntroAnimTimers up to 9)
+1:BF6D UnusedIntroAnimTimer1 data:1 ; a 22nd value after IntroAnimTimers; IntroSequence stops at step $15 before reading it
+1:BF6E IntroAnimHeaders1     data:10 ; AnimHeaders entries $59 and $5A
+1:BF78 UnusedIntroAnimFrames1 data:1 ; frame sequence of $59 and $5A; attr mode 1, so never read
+1:BF79 IntroAnimAttr1        data:1 ; attribute byte of $59 and $5A (attr mode 1)
+2:AD6E StageAnimTiles2a      data:28 ; tile sequences of animations 5 (12) and 6 (16, timer start $0F)
+2:AD8A UnusedAnimTiles2a     data:2 ; entries 16-17 of animation 6's tile sequence; its timer never goes above $0F
+2:AD8C StageAnimTiles2b      data:11 ; tile sequences of animations 7 (aux, 1) and 8 (10)
+2:AD97 UnusedAnimTiles2b     data:2 ; tile sequences of animations 9 and $0A, which no bank 2 code uses
+2:AD99 StageAnimTiles2c      data:10 ; tile sequences of $3B (4; actor_frame 0-3), $3C (aux, 1), $4A (2), $4B (3)
+2:ADA3 StageSpritePals2      data:24 ; SpritePalettes entries 2 and 3
+2:ADBB StageAnimFrames2      data:28 ; frame sequences of animations 5 (12) and 6 (16) (attr mode 2)
+2:ADD7 UnusedAnimFrames2     data:11 ; frame sequences of 7, 8, 9, $0A, $3B, $3C, $4A, $4B; attr mode 1 or unused, so never read
+2:ADE2 StageAnimHeaders2a    data:20 ; AnimHeaders entries 5, 6, 7, 8
+2:ADF6 UnusedAnimHeaders2    data:10 ; AnimHeaders entries 9 and $0A; no bank 2 code uses these animations
+2:AE00 StageAnimHeaders2b    data:20 ; AnimHeaders entries $3B, $3C, $4A, $4B
+2:AE14 StageAnimAttrs2a      data:2 ; animation 5: pointer for frame 0 (its frame sequence is all 0)
+2:AE16 UnusedAnimAttrs2a     data:4 ; animation 5: pointers for frames 1 and 2; never read
+2:AE1A StageAnimAttrs2b      data:2 ; animation 5: attribute list of frame 0
+2:AE1C UnusedAnimAttrs2b     data:4 ; animation 5: attribute lists of frames 1 and 2; never read
+2:AE20 StageAnimAttrs2c      data:32 ; animation 6: 5 frame pointers + lists; then the attribute bytes of 7 and 8
+2:AE40 UnusedAnimAttrs2c     data:2 ; AnimAttrs entries of 9 and $0A (unused animations)
+2:AE42 StageAnimAttrs2d      data:4 ; attribute bytes of $3B, $3C, $4A, $4B
+3:A772 StageAnimTiles3a      data:15 ; tile sequence of animation $0B (Obj0AAnimTimers3 stores up to $0F, so entries 0-$0E)
+3:A793 StageAnimTiles3b      data:9 ; tile sequences of $0C (aux, 1), $0D (4), $0E (4)
+3:A79C UnusedAnimTiles3      data:2 ; tile sequences of $0F and $10, which no bank 3 code uses
+3:A79E StageAnimTiles3c      data:3 ; tile sequences of $11 (2) and $4C (1)
+3:A7A1 StageSpritePal3       data:12 ; SpritePalettes entry 4
+3:A7AD UnusedAnimFrames3     data:8 ; frame sequences of $0B-$11 and $4C; attr mode 1, so never read
+3:A7B5 StageAnimHeaders3a    data:20 ; AnimHeaders entries $0B, $0C, $0D, $0E
+3:A7C9 UnusedAnimHeaders3    data:10 ; AnimHeaders entries $0F and $10 (unused in bank 3)
+3:A7D3 StageAnimHeaders3b    data:10 ; AnimHeaders entries $11 and $4C
+3:A7DD StageAnimAttrs3a      data:4 ; attribute bytes of $0B, $0C, $0D, $0E
+3:A7E1 UnusedAnimAttrs3      data:2 ; attribute bytes of $0F and $10 (unused in bank 3)
+3:A7E3 StageAnimAttrs3b      data:2 ; attribute bytes of $11 and $4C
+3:A889 EventAnimTiles3       data:6 ; tile sequence of the event actor's animation $3F (actor_frame 0-4 used; entry 5 is never selected)
+3:A88F UnusedAnimTiles3b     data:1 ; tile sequence of $40, which no bank 3 code uses
+3:A890 EventAnimFrames3      data:6 ; frame sequence of $3F (attr mode 2)
+3:A896 UnusedAnimFrames3b    data:1 ; frame sequence of $40 (unused)
+3:A897 EventAnimHeader3      data:5 ; AnimHeaders entry $3F
+3:A89C UnusedAnimHeader3     data:5 ; AnimHeaders entry $40 (unused in bank 3)
+3:A8A1 EventAnimAttrs3       data:36 ; $3F: 6 frame pointers and 6 attribute lists of 4 bytes
+3:A8C5 UnusedAnimAttr3       data:1 ; AnimAttrs entry of $40 (unused in bank 3)
+4:A6B7 StageAnimTiles4a      data:23 ; tile sequences of $12 (1), $13 (1), $14 (12), $15 (aux, 1), $16 (8: Obj2DAnimTimers4 stores up to 8)
+4:A6DA StageAnimTiles4b      data:16 ; tile sequences of $17 (8), $18 (4), $4D (4)
+4:A6EA StageSpritePal4       data:12 ; SpritePalettes entry 5
+4:A6F6 UnusedAnimFrames4     data:11 ; frame sequences of $12-$18 and $4D; attr mode 1, so never read
+4:A701 StageAnimHeaders4     data:40 ; AnimHeaders entries $12-$18 and $4D
+4:A729 StageAnimAttrs4       data:8 ; attribute bytes of $12-$18 and $4D
+4:A7D5 EventAnimTiles4       data:4 ; tile sequences of the actor's $45 (3; actor_frame 0-2) and the aux objects' $46 (1)
+4:A7D9 UnusedEventAnimFrames4 data:2 ; frame sequences of $45 and $46; attr mode 1, so never read
+4:A7DB EventAnimHeaders4     data:10 ; AnimHeaders entries $45 and $46
+4:A7E5 EventAnimAttrs4       data:2 ; attribute bytes of $45 and $46
+4:BFFF IntroTileFiller4      data:1 ; $00 after IntroSpriteTiles; never copied (the copy is $FF + 15*256 = 4095 bytes)
+# Untraced code in banks 1-2 that nothing jumps to.
+1:A2A4 UnreachedActorRightA1 data:11 ; code nothing calls: actor_x += 2, A = 6, then jmp $A282 (stores actor_frame, draws, event_timer + 1)
+1:A2F3 UnreachedActorRightB1 data:11 ; code nothing calls: actor_x += 2, A = 6, then jmp $A2D1 (the same tail in EventJumpRight1_Move)
+1:A577 UnreachedHandlerDone1 data:3 ; code nothing calls: jmp ObjectHandlerDone right after the jmp PlatformToScreen1 at $A574
+1:B14F UnreachedRts1         data:1 ; an RTS after the last EndingText string (ends at $B14E); nothing jumps here
+1:B22E UnreachedObj01MoveRight1 data:26 ; code nothing calls: the first time ($0726 not $35) sets $0726 = $35 and obj_x = $25; then $071D = 0 and PassPlayerDropAux1 (the right-moving twin of Obj01MoveLeft1)
+2:A29B UnreachedActorRightA2 data:11 ; code nothing calls: actor_x += 2, A = 3, then jmp $A2C8 (stores actor_frame, draws, event_timer + 1)
+2:A2E3 UnreachedJumpEnd2     data:7 ; code nothing calls: event_step + 1, ClearEventTimer2, RTS (EventJumpRight2_Fall goes to EventJumpEnd2 instead)
+2:A2EA UnreachedActorRightB2 data:11 ; code nothing calls: the same as UnreachedActorRightA2
+# Fixed bank.
+F:C43A UnreachedItemAnim5BF  data:2 ; code nothing calls: lda #$5B, falling into DrawItemObject (no handler table entry points here)
+F:C461 UnreachedRandomTimerF data:30 ; code nothing calls: RandomUpTo $0F; obj_anim_timer = the result if below 5, else 0; then AnimateObject and jmp $C43F (its first instruction, lda #$62, is overwritten before use)
+F:C4E7 UnreachedAuxBoxTestF  data:58 ; code nothing calls: BoxesOverlap with box 1 = aux_spawn_x/y +$18/+$20, box 2 = obj_x/obj_y of slot X +8..+16
+F:CC21 UnreachedScrollLeftTestF data:7 ; code nothing calls: if player_x < $80 continues at $CC29, else to the RTS at $CC28
+F:CC29 UnreachedScrollLeftCheckF data:33 ; code nothing calls: unless screen_advance_blocked, ScrollBlocked for the screen after screen_id (ScreenIdForward when not 0); allowed: adjacent_is_next = 1 and screen_id restored, else RequestScroll_PrevBlocked
+F:CDEC UnreachedWrapSameF    data:18 ; code nothing calls: last_scroll_request = scroll_request, screen_step 1, AdvanceScreen, DrawScrollColumn
+F:CE30 UnreachedAdvanceRedrawF data:11 ; code nothing calls: screen_step 1, AdvanceScreen, jmp ScrollOnePixel_RequestSame
+F:CE78 UnreachedQueueAttrsStepF data:11 ; code nothing calls: screen_step 1, GetScreenList, StepScreenId, falling into QueuePrevScreenAttrs_Queue
+F:CEF7 UnreachedScrollColumnStepF data:17 ; code nothing calls: screen_step 1, GetScreenList, StepScreenId, GetScreenList, SetScreenPointers, falling into DrawScrollColumn_Draw
+F:D044 UnreachedRtsD044F     data:1 ; a second RTS after DrawScrollColumn's; nothing jumps here
+F:D29A UnreachedPlayerDown2F data:12 ; code nothing calls: player_y += 2, unused_057A = 1
+F:D2A6 UnreachedPlayerUp2F   data:7 ; code nothing calls: player_y -= 2
+F:D351 UnreachedWalkByDirF   data:19 ; code nothing calls: WalkLeft_Move when player_move_dir is 2, WalkRight_Move when it is 1
+F:D4C3 UnreachedRtsD4C3F     data:2 ; two RTSs after DelayX's; nothing jumps here
+F:D6DA UnreachedMetatileTilesF data:19 ; code nothing calls: X += $1F, then two more tile numbers of the metatile ((metatile_defs),Y+1 and Y+2) to vram_buf_data,X and X+1
+F:D9B1 UnusedTileOrderBytes  data:12 ; never read: 12 bytes of $03 after PlayerTileOrderLeft (PlayerTileOrders has 2 entries, SetPlayerSpriteTiles reads 12 bytes)
+F:DFF1 UnreachedAddFineScrollF data:15 ; code nothing calls: X = $056D, then $056D += scroll_x & 7 again, falling into GetBgTileAtPoint_PickScreen
+F:E134 UnreachedFindObjAtPlayerF data:52 ; code nothing calls: looks through slots 0-8 for type $20 or more whose obj_x/obj_y pass four compares with player_x/player_y (the second compares with slot 0's obj_x); returns with the slot in X, or X = 9
+F:E55B UnusedZeroEndedList   data:16 ; never read: 15 bytes and a 0, laid out like the tile lists; no pointer or code refers to it
+F:E57B UnusedAfterObjectLists data:3 ; never read: StageObjectLists is indexed by stage set 0-7 only
+F:E6F1 UnreachedMapLoopJmpF  data:3 ; code nothing calls: jmp WorldMap_Loop after the jmp WorldMap_SetCursor at $E6EE
+F:E895 UnreachedRtsE895F     data:1 ; an RTS after MapCursorY; nothing jumps here
+F:EAAC FillerAfterStageBank  data:36 ; zero filler after SetStageBank; never read
+F:ED6C UnreachedTargetPlayerF data:13 ; code nothing calls: target X ($05CF,x) = player_x, obj_target_y = player_y (for MoveObjectTowardTarget)
+F:F914 UnusedAfterClearSceneObjY data:12 ; never read: clear_obj_index stays below 16
+F:FFEA FillerBeforeVectors   data:16 ; zero filler; never read
+F:FFFA CpuVectors            words:3 ; NMI, reset and IRQ/BRK vectors

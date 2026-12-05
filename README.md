@@ -104,9 +104,9 @@ reach everything that ran. The list only holds addresses.
 | Code labels named | 1659 | 1659 | 100.0% |
 | Data labels named | 423 | 423 | 100.0% |
 | RAM addresses named | 361 | 361 | 100.0% |
-| Data blocks/tables described | 390 | - | - |
+| Data blocks/tables described | 492 | - | - |
 | PRG bytes traced as code | 28976 | 262144 | 11.1% |
-| PRG bytes identified (traced code or a described data block) | 258823 | 262144 | 98.7% |
+| PRG bytes identified (traced code or a described data block) | 260156 | 262144 | 99.2% |
 
 Measured by `tools/progress.py`; do not edit by hand.
 <!-- progress:end -->
