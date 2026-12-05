@@ -128,3 +128,17 @@ B7   sfx_slot              ; the slot StepSoundEffect plays (the last one starte
 05BD proj_hit_result     ; ProjectileHitsObject: 0 none, 1 defeated, 2 hit
 057E event_state         ; when not 0, projectile hits count down event_hp instead
 0581 event_hp
+
+# ---- fixed bank $D000-$DFFF ----
+050C draw_cols_left        ; DrawScreen: metatile columns left in the row
+050D draw_rows_left        ; DrawScreen: metatile rows left
+0523 projectile_offscreen  ; MoveProjectileX result for the slot being drawn; DrawProjectile hides it while set
+052D attack_tick           ; toggled by UpdateAttack; the attack steps every second call
+052E idle_timer            ; counts calls with no button held; idle animation starts when it wraps
+052F idle_anim_step        ; StepIdleAnim: 0-3, pose = 3 + step
+0530 idle_anim_on          ; set while the idle animation plays
+0577 not_standing          ; set by CanMoveDown/CanMoveUp when the way was free; A only starts a jump while 0
+0588 screen_advance_blocked ; set by AdvanceScreen when screen_id's flags do not allow moving on
+058F sprite_band_count 28  ; FindCrowdedSpriteRows: OAM entries per 8-pixel band (last two overlap crowded_bands)
+05A9 crowded_bands         ; list of bands with 9+ sprites, ended by $F8
+05B1 flicker_oam_pos       ; OAM offset HideSpritesInCrowdedRows starts at; +128 per call

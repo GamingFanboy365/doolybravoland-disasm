@@ -109,12 +109,14 @@ F:C96D StageHandlerTable     jumptable:8:1,2,3,4,5,6,7,8 ; entry n is code in ba
 
 # ---- text -------------------------------------------------------------------
 F:DCF9 DrawBigCharacters     ; Draws a string of 16x16 characters. The string (pointer in
-F:DCF9 ;                       $2D, read with bank 1 selected) is 8 bytes per character -
+F:DCF9 ;                       $2D) is 8 bytes per character -
 F:DCF9 ;                       four [half, tile] pairs naming 8x8 tiles in bank $0E ($A000
 F:DCF9 ;                       half when 0, $B000 half otherwise) - ended by $FF. The tiles
 F:DCF9 ;                       go to CHR-RAM from $0010 on through vram_buffer, then a
 F:DCF9 ;                       2-row block of tile numbers is written at nametable address
-F:DCF9 ;                       $056D/$056E. Restores bank $0570 afterwards.
+F:DCF9 ;                       $056D/$056E. Restores bank $0570 afterwards. The half bytes
+F:DCF9 ;                       and the $FF end are read with bank 1 selected, the tile
+F:DCF9 ;                       bytes with bank $0E selected.
 F:EA06 StageSetChrPages      data:8 ; PpuCopyBlock parameters for LoadStageGraphics' first copy
 F:EA0E StageSetChrFirstCount data:8
 F:EA16 StageSetChrDestHi     data:8
@@ -420,3 +422,46 @@ F:EAFD ;                       and frees every aux slot (9 slots each).
 F:E937 CopyTilesTo1340       ; PpuCopyBlock from Y:X to PPU $1340 (pages 1, first $60).
 F:E94F LoadSceneSpriteTiles  ; Copies tiles from bank 13 ($8B40) to PPU $10C0, then more
 F:E94F ;                       tiles from bank 13 for scene_index 2, 3 and 4 (CopyTilesTo1340).
+
+# ---- fixed bank $D000-$DFFF ----------------------------------------------------
+F:D239 ProjectileStartY      ; A = player_y + 8 (a new projectile's Y).
+F:D240 StepIdleAnim          ; Idle animation step: idle_anim_step counts 1-3 (pose 4-6);
+F:D240 ;                       at 0 the idle animation ends (idle_anim_on = 0).
+F:D2E9 JumpLand              ; landed during the fall half: jump ends, pose 1, Y aligned
+F:D33A JumpHitCeiling        ; undoes the step, then jump_timer = 23 - jump_timer (start falling)
+F:D8EB Palette08             ; Palettes entries 8-11. LoadPalette reads 33 bytes from
+F:D8EB ;                       offset 1, so these four overlap each other.
+F:D8FC Palette09
+F:D910 Palette10
+F:D929 Palette11
+F:DBB6 MakeObjectType3A      ; X = slot: obj_type = $3A, restarts its animation (clears
+F:DBB6 ;                       obj_anim_started and $0536, then sub_EE7A) and plays sound
+F:DBB6 ;                       effect 3 in slot 2.
+F:DC79 FindCrowdedSpriteRows ; Counts the OAM entries in each 8-pixel band of Y (28 bands)
+F:DC79 ;                       and lists in crowded_bands the bands holding 9 or more,
+F:DC79 ;                       ended by $F8.
+F:DCC2 HideSpritesInCrowdedRows ; Looks at 32 OAM entries from flicker_oam_pos (which moves
+F:DCC2 ;                       on 32 entries per call, so calls alternate the two halves)
+F:DCC2 ;                       and hides those whose band is among the first 8 crowded_bands.
+F:DD42 UploadBigCharTiles    ; One character of DrawBigCharacters: copies its four 16-byte
+F:DD42 ;                       tiles from bank $0E ($A000/$B000 + tile*16) into one
+F:DD42 ;                       vram_buffer entry and waits for the NMI to send it.
+F:DDCE DrawBigCharTileRows   ; queues the two nametable rows of tile numbers (BigCharTopTiles,
+F:DDCE ;                       then BigCharBottomTiles one row lower), 2 per character
+F:DE4A BigCharTopTiles       data:16 ; tile numbers of the top row, 2 per character (max 8)
+F:DE5A BigCharBottomTiles    data:16 ; tile numbers of the bottom row
+F:DF7E FallPlayer            ; Moves the player down 1 pixel at a time, up to 8, while
+F:DF7E ;                       CanMoveDown allows; sets pose $0C.
+F:DF9C ScreenIdForward       ; screen_id = next entry of screen_list (StepScreenId with
+F:DF9C ;                       screen_step 1); does nothing when $058A and
+F:DF9C ;                       screen_advance_blocked are both set.
+F:DFB3 ScreenIdBack          ; Same, to the previous entry (screen_step 2).
+F:D74C ;                       AdvanceScreen: if screen_id's flags are $FF or lack the
+F:D74C ;                       screen_step bit, sets screen_advance_blocked and stays;
+F:D74C ;                       otherwise clears it and runs StepScreenId.
+F:DF25 ;                       CanMoveDown: blocked (carry clear) when standing on an object
+F:DF25 ;                       (sub_E168 sets $056B), else the CanMoveUp test.
+F:DF2D ;                       CanMoveUp: tests points (player_x, player_y+$20) and
+F:DF2D ;                       (player_x+8, same Y); free without testing when player_y is
+F:DF2D ;                       not a multiple of 8. UpdateJump lowers player_y by $20 first
+F:DF2D ;                       to test the head. Carry set and not_standing = 1 when free.
