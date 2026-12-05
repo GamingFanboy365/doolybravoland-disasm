@@ -54,7 +54,7 @@ needs the game.
 | `annotations/labels.txt` | Names, kinds and comments for ROM addresses |
 | `annotations/ram.txt` | Names for RAM addresses |
 | `annotations/entries.txt` | Code entry points seen executing that static tracing cannot reach |
-| `docs/` | Notes on the cartridge (`hardware.md`), stages and banks (`stages.md`) and the sound driver (`sound.md`) |
+| `docs/` | Notes on the cartridge (`hardware.md`), stages and banks (`stages.md`), tile data (`graphics.md`) and the sound driver (`sound.md`) |
 
 Labels the tools generate themselves are named by address: `sub_XXXX` for
 subroutines, `loc_XXXX` for other code, `dat_XXXX` for data, with the bank
@@ -82,9 +82,9 @@ reach everything that ran. The list only holds addresses.
 |---|---:|---:|---:|
 | Subroutines (JSR targets) named | 357 | 375 | 95.2% |
 | Code labels named | 546 | 1539 | 35.5% |
-| Data labels named | 219 | 417 | 52.5% |
+| Data labels named | 230 | 417 | 55.2% |
 | RAM addresses named | 243 | 361 | 67.3% |
-| Data blocks/tables described | 223 | - | - |
+| Data blocks/tables described | 302 | - | - |
 | PRG bytes traced as code | 27257 | 262144 | 10.4% |
 
 Measured by `tools/progress.py`; do not edit by hand.
@@ -95,9 +95,10 @@ Measured by `tools/progress.py`; do not edit by hand.
 - Run the game further (later parts of stages, the ending) to reach the
   remaining handler code, and describe the tables behind the indirect `jmp`s
   at `$E49A`, `$ECFA` and `$EF00`.
-- Identify what each switchable bank holds (graphics, maps, text, code).
-- Name the object/actor system, the sound driver data formats and the scene
-  sequence driven by `scene_index`.
+- Name the remaining jump targets inside routines (`loc_` labels) and the
+  per-slot object arrays at `$0701-$0778`, whose use differs by object type.
+- Look at the unused areas: bank 12 `$8B60-$AFFF` and the stage-bank tails
+  after the object lists.
 - Converter to an MMC1 board (planned, after the code is better understood).
 
 ## Licence

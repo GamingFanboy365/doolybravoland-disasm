@@ -1261,3 +1261,84 @@ F:F76A Sfx4                  data:9 ; 4 steps; no traced code starts it
 F:F773 Sfx5                  data:13 ; 6 steps; no traced code starts it
 F:F780 Sfx6                  data:7 ; 3 steps; no traced code starts it
 F:F787 Sfx7                  data:9 ; 4 steps; no traced code starts it
+# ---- graphics data copied to the PPU ----
+# Tile blocks (CHR-RAM; BG tiles at PPU $0000, sprite tiles at $1000) and nametable data.
+0:8000 ClearSceneBgTiles01   data:2512 ; stage clear picture tiles for stage_clear_id 0-1 (banks 1-2 copy 4095 bytes from here to PPU $0010)
+0:89D0 ClearSceneBgTiles23   data:2880 ; the same for ids 2-3 (banks 3-4)
+0:9510 ClearSceneBgTiles45   data:2576 ; the same for ids 4-5 (banks 5-6)
+0:9F20 ClearSceneBgTiles67   data:2592 ; the same for ids 6-7 (banks 7-8)
+0:A940 ClearSceneSpriteTiles data:4095 ; every stage bank copies these to PPU $1000 before StageClearSequence
+2:BCB0 FinalSceneBgTiles     data:848 ; FinalSequence7 copies $1100 bytes from here to PPU $0000; the rest comes from $C000 on
+3:B000 GameOverBgTiles       data:4096 ; GameOver copies $1100 bytes from here to PPU $0000; the last 256 come from $C000
+4:B000 IntroSpriteTiles      data:4095 ; IntroSequence copies these to PPU $1000
+6:B050 FinalSceneSpriteTiles data:4016 ; FinalSequence7 copies $1100 bytes from here to PPU $1000; the rest comes from $C000 on
+7:BE50 EndingFontTiles       data:432 ; LoadEndingTiles copies $1100 bytes from here to PPU $0000: tile 0 blank, 1-$1A for EndingText letters
+9:8000 StageSet0BgTiles      data:4096 ; LoadBgChrAndSetBank copies the set's 4 KiB block to PPU $0000
+9:9000 StageSet1BgTiles      data:4096
+9:A000 StageSet2BgTiles      data:4096
+9:B000 StageSet3BgTiles      data:4096
+A:8000 StageSet4BgTiles      data:4096
+A:9000 StageSet5BgTiles      data:4096
+A:A000 StageSet6BgTiles      data:4096
+A:B000 StageSet7BgTiles      data:4096 ; AnimateScene7Tiles also sends $BFB0 or $B400 (64 bytes) to PPU $0400
+B:8000 StageSet0SpriteTiles  data:2224 ; LoadStageGraphics' first copy: to PPU $1750-$1FFF
+B:88B0 StageSet1SpriteTiles  data:2080 ; to PPU $17E0-$1FFF
+B:90D0 StageSet2SpriteTiles  data:3248 ; to PPU $1350-$1FFF
+B:9D80 StageSet3SpriteTiles  data:1696 ; to PPU $1960-$1FFF
+B:A420 StageSet4SpriteTiles  data:2880 ; to PPU $14C0-$1FFF
+B:AF60 StageSet5SpriteTiles  data:3168 ; to PPU $13A0-$1FFF
+C:8000 StageSet6SpriteTiles  data:2912 ; to PPU $14A0-$1FFF
+C:B000 StageSet7SpriteTiles  data:3328 ; to PPU $1300-$1FFF
+D:8000 PlayerPoseTiles       data:2880 ; 15 blocks of 192 bytes (PoseTileBlocks), sent to PPU $1000 in two halves
+D:8B40 SceneSpriteTiles      data:736 ; LoadSceneSpriteTiles: to PPU $10C0-$139F at every stage start
+D:8E20 Scene2SpriteTiles     data:96 ; stage 2 only: to PPU $1340
+D:8E80 Scene4SpriteTiles     data:96 ; stage 4 only: to PPU $1340
+D:8EE0 WorldMapSpriteTiles   data:128 ; LoadWorldMapTiles: to PPU $1F80
+D:8F60 GameOverSpriteTiles   data:64 ; GameOver: to PPU $1FC0
+D:9000 EventActorTiles1      data:1680 ; LoadEventTiles1: to PPU $1970-$1FFF
+D:9690 EventActorTiles2      data:1312 ; LoadEventTiles2: to PPU $1AE0-$1FFF
+D:9BB0 EventActorTiles3      data:1488 ; LoadEventTiles3: to PPU $1A30-$1FFF
+D:A180 EventActorTiles4      data:736 ; LoadEventTiles4: to PPU $1D20-$1FFF
+D:A460 EventActorTiles5      data:160 ; LoadEventTiles5: to PPU $1F60-$1FFF; its copy goes on for 256 more bytes, into nametable $2000
+D:A500 EventActorTiles6      data:656 ; LoadEventTiles6: to PPU $1D70-$1FFF
+D:A790 EventActorTiles7      data:736 ; LoadEventTiles7: to PPU $1D20-$1FFF
+D:AA70 EventActorTiles8      data:3216 ; LoadEventTiles8: to PPU $1370-$1FFF
+E:8000 WorldMapBgTiles       data:4096 ; LoadWorldMapTiles copies $1100 bytes from here to PPU $0000 (so $9000-$90FF goes to $1000)
+E:9000 TitleBgTiles          data:4096 ; TitleScreen copies these to PPU $0000
+E:A000 BigCharTilesA         data:4096 ; DrawBigCharacters tiles when the half byte is 0 (tile n at $A000+n*16)
+E:B000 BigCharTilesB         data:4096 ; the same when the half byte is not 0
+1:8000 ScreenLayout1         data:4928 ; 22 screens x 16x14 metatile numbers (ScreenTiles), drawn by DrawScreen
+1:9340 MetatileDefs1         data:1024 ; 256 metatiles x 4 tile numbers (GetMetatilePtr)
+1:9740 ScreenAttrData1       data:1232 ; 22 screens x 56 attribute bytes (ScreenAttrs), for $23C0 and $27C0
+1:9D00 MapMetatileDefs       data:512 ; metatile definitions used while scene_index is 9 (world map)
+2:8000 ScreenLayout2         data:4928
+2:9340 MetatileDefs2         data:1024
+2:9740 ScreenAttrData2       data:1232
+3:8000 ScreenLayout3         data:4928
+3:9340 MetatileDefs3         data:1024
+3:9740 ScreenAttrData3       data:1232
+4:8000 ScreenLayout4         data:4928
+4:9340 MetatileDefs4         data:1024
+4:9740 ScreenAttrData4       data:1232
+5:8000 ScreenLayout5         data:4928
+5:9340 MetatileDefs5         data:1024
+5:9740 ScreenAttrData5       data:1232
+6:8000 ScreenLayout6         data:4928
+6:9340 MetatileDefs6         data:1024
+6:9740 ScreenAttrData6       data:1232
+7:8000 ScreenLayout7         data:4928
+7:9340 MetatileDefs7         data:1024
+7:9740 ScreenAttrData7       data:1232
+8:8000 ScreenLayout8         data:4928
+8:9340 MetatileDefs8         data:1024
+8:9740 ScreenAttrData8       data:1232
+1:BE9B ClearSceneTiles1      data:112 ; ClearSceneTiles entry 0: 14x8 tile numbers
+1:BF0B ClearSceneAttrs1      data:20 ; ClearSceneAttrs entry 0
+2:AE46 ClearSceneTiles2      data:112 ; ClearSceneTiles entry 1
+2:AEB6 ClearSceneAttrs2      data:20 ; ClearSceneAttrs entry 1
+7:AA5A ClearSceneTiles7      data:112 ; ClearSceneTiles entry 6
+7:AACA ClearSceneAttrs7      data:20 ; ClearSceneAttrs entry 6
+7:AC22 FinalSceneTiles7      data:112 ; ClearSceneTiles entry 8 (FinalSequence7)
+7:AC92 FinalSceneAttrs7      data:20 ; ClearSceneAttrs entry 8
+8:AC90 ClearSceneTiles8      data:112 ; ClearSceneTiles entry 7
+8:AD00 ClearSceneAttrs8      data:20 ; ClearSceneAttrs entry 7

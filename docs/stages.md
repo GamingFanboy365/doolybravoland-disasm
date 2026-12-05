@@ -170,12 +170,5 @@ length-prefixed text lines and then jumps into bank 7.
 
 ## Other banks
 
-| Bank | Use seen in the code |
-|---|---|
-| 0 | tiles: every stage bank copies two blocks from it just before `StageClearSequence` |
-| 3 | also a tile source: `GameOver` copies tiles from `$B000` |
-| 9, 10 | background tiles for stage sets |
-| 11, 12 | further tiles for stage sets |
-| 13 | tiles copied during setup (`$8B40`, `$8F60`, `$8EE0`, ...) |
-| 14 | tiles copied during reset and for the map, and the 16x16 character tiles used by `DrawBigCharacters` |
-| 15 | fixed bank: all shared code |
+Bank 0 and banks 9-14 hold tiles only; docs/graphics.md lists what is copied
+from where. Bank 15 is the fixed bank with all shared code.
