@@ -2699,3 +2699,26 @@ F:E884 StageTitle7End        ; StageTitle7's $FF end byte; DrawClearedMarks also
 8:A68C ShuttlePlatformY8_DownDone
 8:A68F ShuttlePlatformY8_MoveUp
 8:A6A8 ShuttlePlatformY8_UpDone
+# ---- filler and the per-type OAM size tables ----
+2:9C10 ScreenFiller2         data:1008 ; $00 filler after the last screen's attribute bytes ($9BD8+56); never read
+3:9C10 ScreenFiller3         data:1008 ; $FF filler after the last screen's attribute bytes ($9BD8+56); never read
+4:9C10 ScreenFiller4         data:1008 ; $00 filler after the last screen's attribute bytes ($9BD8+56); never read
+5:9C10 ScreenFiller5         data:1008 ; $FF filler after the last screen's attribute bytes ($9BD8+56); never read
+6:9C10 ScreenFiller6         data:1008 ; $00 filler after the last screen's attribute bytes ($9BD8+56); never read
+7:9C10 ScreenFiller7         data:1008 ; $00 filler after the last screen's attribute bytes ($9BD8+56); never read
+8:9C10 ScreenFiller8         data:1008 ; $00 filler after the last screen's attribute bytes ($9BD8+56); never read
+1:9C10 ScreenFiller1         data:240 ; $FF filler after the last screen's attribute bytes, up to MapMetatileDefs; never read
+1:9F00 MapFiller1            data:256 ; $FF filler after MapMetatileDefs; never read
+1:A000 ObjOamBytes1          data:70 ; by obj_type-1: OAM bytes the object's sprites take (GetObjectOamOffset)
+2:A000 ObjOamBytes2          data:70 ; by obj_type-1: OAM bytes the object's sprites take (GetObjectOamOffset)
+3:A000 ObjOamBytes3          data:70 ; by obj_type-1: OAM bytes the object's sprites take (GetObjectOamOffset)
+4:A000 ObjOamBytes4          data:70 ; by obj_type-1: OAM bytes the object's sprites take (GetObjectOamOffset)
+5:A000 ObjOamBytes5          data:70 ; by obj_type-1: OAM bytes the object's sprites take (GetObjectOamOffset)
+6:A000 ObjOamBytes6          data:70 ; by obj_type-1: OAM bytes the object's sprites take (GetObjectOamOffset)
+7:A000 ObjOamBytes7          data:70 ; by obj_type-1: OAM bytes the object's sprites take (GetObjectOamOffset)
+8:A000 ObjOamBytes8          data:70 ; by obj_type-1: OAM bytes the object's sprites take (GetObjectOamOffset)
+0:B93F TileFiller0           data:1729 ; zero filler after ClearSceneSpriteTiles; never copied
+B:BBC0 TileFiller11          data:1088 ; zero filler after the stage set sprite tiles; never copied
+C:BD00 TileFiller12          data:768 ; zero filler after StageSet7SpriteTiles; never copied
+D:8FA0 UnusedTiles13         data:96 ; never copied: 48 bytes of $FF, then 48 of $00
+D:B700 TileFiller13          data:2304 ; $FF filler after EventActorTiles8; never copied

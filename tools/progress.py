@@ -36,6 +36,13 @@ def measure(an):
         ram_named.update(range(r.addr, r.addr + r.size))
     ram = {a for a in an.ram_refs if a < 0x0800}
     code_bytes = sum(1 for b in range(rom.nbanks) for k in an.kind[b] if k)
+    known = [bytearray(1 if k else 0 for k in an.kind[b]) for b in range(rom.nbanks)]
+    for lab in an.labels_in:
+        if lab.kind in ("data", "words", "jumptable", "handlers"):
+            start = lab.addr - rom.base(lab.bank)
+            size = lab.count * (1 if lab.kind == "data" else 2)
+            known[lab.bank][start:start + size] = bytes([1]) * size
+    known_bytes = sum(sum(k) for k in known)
     blocks = [lab for lab in an.labels_in if lab.kind in ("data", "words", "jumptable", "handlers")]
     total = rom.nbanks * disasm.BANK_SIZE
     return [
@@ -45,6 +52,7 @@ def measure(an):
         ("RAM addresses named", len(ram & ram_named), len(ram)),
         ("Data blocks/tables described", len(blocks), None),
         ("PRG bytes traced as code", code_bytes, total),
+        ("PRG bytes identified (traced code or a described data block)", known_bytes, total),
     ]
 
 
