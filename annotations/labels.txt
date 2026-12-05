@@ -217,8 +217,8 @@ F:E288 SetPlayerHitbox       ; Box X = player_x+8..+16, Y = player_y+8..+32 into
 F:E2AA TestObjectHit
 F:C4A1 BoxesOverlap          ; Carry set when the object's box overlaps the player's.
 F:E1DF CollectItem           ; A = item type. Ends any running freeze or invincibility, then:
-F:E1DF ;                       $41 health +1 (to 5), $42 lives +1 (to 6), $43 removes every
-F:E1DF ;                       object of type below $38 except $3A, $44 starts a freeze,
+F:E1DF ;                       $41 health +1 (to 5), $42 lives +1 (to 6), $43 defeats every
+F:E1DF ;                       object of type below $38 except $3A (ObjectDefeated), $44 starts a freeze,
 F:E1DF ;                       $45 starts invincibility (each lasts 256 main-loop passes).
 F:C817 HandlePlayerHurt      ; When player_hurt is set and no hurt timer runs: takes one
 F:C817 ;                       health and flashes the player for 32 frames (HurtFlashPoses).
@@ -736,15 +736,17 @@ F:FF68 ;                        used by the title screen and the world map
 2:A564 NextPhase2            ; = NextPhase1
 2:A56D RidePlatform3C_2      code ; type $3C: scripted ride; moves to screens 7 and 9
 2:A691 RidePlatform3D_2      code ; type $3D: scripted ride; moves to screen $0A
-2:A6FB RidePlatform39_2      code ; type $39: scripted ride; moves to screen $0B
+2:A6FB RidePlatform39_2      code ; type $39: scripted ride; moves to screen $0B. Unlike the other
+2:A6FB ;                       ride platforms it does not call CheckPlayerOnPlatform2, so
+2:A6FB ;                       obj_carries_player stays 0.
 2:A760 RidePlatform3F_2      code ; type $3F: scripted ride; moves to screen $0C
 2:A7B0 RidePlatform40_2      code ; type $40: rides right for 240 frames, then stays
 2:A7E7 MoveAuxTowardY2       ; Aux slot X: X speed falls to -2; Y speed (+-2) steers toward $07D3.
 2:A847 AuxHandler0A_2        code ; Aux type $0A (entry 10 of the AuxObjectHandlers pointers, at
 2:A847 ;                       $F8AA): moves left while steering to the Y stored in $07D3.
 2:A864 Obj04Update2          ; Animation 6, moves left 2 per frame.
-2:A8A4 Obj05Update2          ; Animation 5. 96-frame cycle: 16 frames of vertical-only homing,
-2:A8A4 ;                       then 80 frames of ChasePlayer2.
+2:A8A4 Obj05Update2          ; Animation 5. 96-frame cycle: 15 frames of vertical-only homing
+2:A8A4 ;                       (HomeVertically2), 80 frames of ChasePlayer2, 1 reset frame.
 2:A8CF ChasePlayer2          ; X toward player_x (+2 / -1), Y toward player_y+16 (2 px).
 2:A934 Obj06Update2          ; Animation 8, enters at X $D4. Every 32 frames: spawns aux type $0A
 2:A934 ;                       aimed at player_y and homes on the point it fired from.
@@ -782,6 +784,7 @@ F:FF68 ;                        used by the title screen and the world map
 3:A368 Obj0AHandler3         ; type $0A: Obj0AUpdate3
 3:A371 ShuttlePlatformX3     code ; Type $38: = ShuttlePlatformX1, with the obj_hp $77 check
 3:A371 ;                       (obj_carries_player) done inline; carries the player with WalkLeft/Right.
+3:A371 ;                       The inline check tests jumping but not player_dying.
 3:A426 RidePlatform3B_3      code ; Type $3B: while the player stands on it ($056B = $3B) it and the
 3:A426 ;                       player move down 2 px a frame. At Y $D0 both go to screen 8 (player Y
 3:A426 ;                       $30, platform $50); the second time it is removed and screen 9 drawn.
@@ -847,10 +850,12 @@ F:FF68 ;                        used by the title screen and the world map
 4:A4D5 CircleAroundCentre4   ; obj_y/obj_x = centre ($05D8,x / $05CF,x) + offsets from the tables
 4:A4D5 ;                       at $F7BA / $F7DE (a circle of radius 16) at $0701,x, which steps 0-35.
 4:A4FD Obj0CUpdate4          ; Animation $13: ObjJumpWalkThrow ($0701 0, jumper_air_frame $0A).
-4:A513 Obj0DUpdate4          ; Animation $13: ObjWalkFallTurn with $071D 3 (turns while falling too).
+4:A513 Obj0DUpdate4          ; Animation $13: ObjWalkFallTurn with $071D 3: it turns instead of
+4:A513 ;                       falling, so it walks back at ledges.
 4:A524 Obj0EUpdate4          ; Animation $13: ObjWalkFallTurn with $071D 0.
 4:A535 Obj0BUpdate4          ; Animation $12: ObjJumpWalkThrow ($0701 1, jumper_throw_steps 0,
-4:A535 ;                       jumper_air_frame 1, jumper_aux_anim $13).
+4:A535 ;                       jumper_air_frame 1, jumper_aux_anim $13). With 0 throw steps,
+4:A535 ;                       ObjJumpWalkThrow's check at $C6D1 matches at once, so it never throws.
 4:A552 Obj2AUpdate4          ; Animation $14. Starts at X $F0; its centre moves left 2 px a frame
 4:A552 ;                       and it circles it (CircleAroundCentre4). Once, when obj_x <
 4:A552 ;                       player_x+8, spawns aux types 1, 2 and 8 (aux_anim $15).
@@ -899,7 +904,7 @@ F:FF68 ;                        used by the title screen and the world map
 5:A5B0 Obj31Handler5         code ; type $31: Obj31Update5
 5:A5B9 Obj32Handler5         code ; type $32: Obj32Update5
 5:A5C2 Obj33Handler5         code ; type $33: Obj33Update5
-5:A7D0 Obj0FUpdate5          ; Animation $1D, enters at X $D4. $A0-frame cycle ($0753): rises 2 px a
+5:A7D0 Obj0FUpdate5          ; Animation $1D, enters at X $D4. $A1-frame cycle (one reset frame) ($0753): rises 2 px a
 5:A7D0 ;                       frame for $40 frames, FireAuxSweep5 ($071D 1), sinks for $40 frames
 5:A7D0 ;                       (drawn flipped vertically), FireAuxSweep5 ($071D $10).
 5:A821 MoveObjUp2Draw5       ; obj_y -2, AnimateObject, DrawObjectHFlip; keeps X.
@@ -1072,8 +1077,8 @@ F:FF68 ;                        used by the title screen and the world map
 7:A711 Obj18Update7          ; Animation $29, AnimateObject, DrawObject (does not move).
 7:A71D Obj19Update7          ; ObjMoveLeftAnim7 with animation $2A.
 7:A723 Obj1AUpdate7          ; Animation $27, ObjWalkFallTurnFast7.
-7:A72C Obj1BUpdate7          ; Animation $28. $0714 counts frames: below $50 it homes on ($7F,$30)
-7:A72C ;                       at up to 2 px; from $50 to $80 it dives (Obj1BDiveStep7), $071D
+7:A72C Obj1BUpdate7          ; Animation $28. $0714 counts: below $50 (one a frame) it homes on
+7:A72C ;                       ($7F,$30) at up to 2 px; from $50 to $80 (two a frame) it dives (Obj1BDiveStep7), $071D
 7:A72C ;                       stepping 0-6 (frame = byte $A9DB+$071D); at step 5, once per dive,
 7:A72C ;                       spawns four aux type 5 (down), animation $2B, around itself.
 7:A7E4 Obj1BDiveStep7        ; obj_anim_timer = A; speed limit 4; target X = player_x taken at the
@@ -1369,7 +1374,9 @@ E:B000 BigCharTilesB         data:4096 ; the same when the half byte is not 0
 1:B565 FadeInIntroPalettes1  ; stage_clear_id 9, fade_len 4: FadeInPalette for palettes 0, 1, 2 in turn.
 2:A887 AnimateAndDrawObject2 ; AnimateObject, DrawObject (tail of Obj04Update2).
 2:A904 HomeVertically2       ; The first time ($0726 not $30) the target is the current obj_x and
-2:A904 ;                       $0738 (player_y+16 from ChasePlayer2). X speed limit 0, Y +-1, so
+2:A904 ;                       $0738. That is only on the object's first frame, when $0738 is
+2:A904 ;                       still 0 (ChasePlayer2 has not run), and $0726 stays $30 after, so
+2:A904 ;                       the target Y is always 0. X speed limit 0, Y +-1, so
 2:A904 ;                       MoveObjectTowardTarget only moves it up or down.
 2:A9BB ClearSceneSlot0_2     ; Slot 0: animation $4A at ClearSceneObj entry 1, OAM $4C, AnimateAndDrawObject.
 2:A9D6 ClearSceneSlot1_2     ; Slot 1: animation $4B at entry 2, OAM $C0. While $0795 (3 from
@@ -2418,7 +2425,8 @@ C:8B60 UnusedTiles12         data:5280 ; never copied: sprite-style tiles found 
 C:A000 UnusedBgTiles12       data:4096 ; never copied: StageSet6BgTiles (bank 10 $A000) with 53 bytes
 C:A000 ;                       different, in the tiles at $A540, $A7C0-$A7FF and $AB20
 # ---- last jump targets ----
-2:A88E Obj04Update2_Hidden         ; obj_var_0741 is $30: stops moving and is drawn hidden
+2:A88E Obj04Update2_Hidden         ; obj_var_0741 is $30: stops moving and is drawn hidden. The branch
+2:A88E ;                       here is never taken: the only store of $30 is here, and spawning clears it
 2:A989 Obj06Update2_CheckScrollLeft ; scrolled_this_frame 2: target X +2
 3:A6CF Obj0AMove3_Left8            ; step n = obj_var_0726 (1-8) enters here to move left 9-n
 3:A6D2 Obj0AMove3_Left7

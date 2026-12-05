@@ -74,7 +74,7 @@ needs the game.
 | `annotations/labels.txt` | Names, kinds and comments for ROM addresses |
 | `annotations/ram.txt` | Names for RAM addresses |
 | `annotations/entries.txt` | Code entry points seen executing that static tracing cannot reach |
-| `docs/` | Notes on the cartridge (`hardware.md`), stages and banks (`stages.md`), tile data (`graphics.md`), the sound driver (`sound.md`) and the MMC1 version (`mmc1.md`) |
+| `docs/` | Notes on the cartridge (`hardware.md`), stages and banks (`stages.md`), tile data (`graphics.md`), the sound driver (`sound.md`), object types (`objects.md`) and the MMC1 version (`mmc1.md`) |
 
 Labels the tools generate themselves are named by address: `sub_XXXX` for
 subroutines, `loc_XXXX` for other code, `dat_XXXX` for data, with the bank
@@ -113,11 +113,11 @@ Measured by `tools/progress.py`; do not edit by hand.
 
 ## To do
 
-- Run the game further (later parts of stages, the ending) to reach the
-  remaining handler code, and describe the tables behind the indirect `jmp`s
-  at `$E49A`, `$ECFA` and `$EF00`.
-- The per-slot object arrays at `$0701-$0778` have generic names, because
-  each object type uses them differently; name them per type where it helps.
+- Check two things read from the code but not yet seen in play:
+  `proj_hit_result` is left at 1 after a defeat, which may make the next
+  slot's `RemoveObject` turn an object into type `$3A` instead of freeing
+  it; and all aux objects share one `aux_anim`, so aux objects spawned with
+  different animations are probably all drawn with the last one set.
 
 ## Licence
 
