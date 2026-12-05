@@ -57,10 +57,15 @@ Where the changed bytes go:
 | final scene sprites (bank 6) | sprite tile `$FD` (`$C028`) and nametable `$20C4` (`$C114`), which is cleared afterwards |
 | ending font (bank 7) | background tiles `$1D`, `$2C`, `$3E`, `$40`, `$B7`, `$B8`, `$BC`, `$BE`, `$DA`; the font is tiles 0-`$1A` |
 
-On the game over screen this was checked by running the converted ROM in
-`tools/trace.py` and following every pattern-table byte copied from a
-patched address. Only sprite tile 2 received any, and it was never shown.
-The final scene and the ending have not been checked this way yet.
+This was checked by running the converted ROM in `tools/trace.py` and
+following every pattern-table byte copied from a patched address, while
+comparing each frame's nametables and sprites with those tiles:
+
+- game over: only sprite tile 2 received such bytes, and it was never shown;
+- stage 7's clear, the ending text and the final scene: exactly the tiles
+  in the table above received them, and none of them was ever shown.
+
+So the conversion changes nothing on screen in these scenes.
 
 ## Checks
 
