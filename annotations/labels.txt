@@ -316,3 +316,58 @@ F:DE95 CheckDeadlyTile       ; Carry clear if tile A is on the stage's deadly li
 F:DFC6 GetBgTileAtPoint      ; Returns in A the 8x8 background tile under the screen
 F:DFC6 ;                       point ($056D, $056E): finds the screen and metatile from the
 F:DFC6 ;                       stage's screen data (not from VRAM), then the tile inside it.
+
+# ---- object animation and sprites --------------------------------------------------
+F:EDE8 SetObjectAnim         ; A = animation id (obj_anim). Also sets the object's OAM
+F:EDE8 ;                       offset; the first time for a slot it loads the animation
+F:EDE8 ;                       timer from the animation header.
+F:EBBA AnimateObject         ; Steps the slot's animation timer and sets sprite_first_tile
+F:EBBA ;                       from the animation's tile sequence (indexed by the timer).
+F:EBBA ;                       While freeze_active, the position comes from $07D7/$07D8 and
+F:EBBA ;                       sequence entry 0 is used (except for type $3A).
+F:EEB4 AnimateAndDrawObject  ; AnimateObject, then DrawObject.
+F:EC44 GetAnimFirstTile      ; sprite_first_tile = entry 0 of the animation's tile sequence.
+F:EC0C HideSpareAuxOam       ; Moves off screen every OAM entry after the aux objects
+F:EC0C ;                       (which start at $E0, sizes in $0656).
+F:F165 DrawObjectSprite      ; A = flip mode ($10 none, $01 horizontal, $11 vertical,
+F:F165 ;                       anything else both). Draws the current object.
+F:F174 DrawObject            ; DrawObjectSprite without flipping.
+F:F17A DrawObjectHFlip       ; DrawObjectSprite flipped horizontally.
+F:F180 DrawObjectVFlip       code ; DrawObjectSprite flipped vertically.
+F:F186 DrawObjectHVFlip      code ; DrawObjectSprite flipped both ways.
+F:F18C GetAnimHeader         ; ($70) = AnimHeaders[obj_anim]
+F:F19D GetAnimAttrs          ; ($70) = AnimAttrs[obj_anim]
+F:F1AE StepAnimTimer         ; Counts the slot's timer down; past 0 it is reloaded from
+F:F1AE ;                       header byte 3 and anim_wrapped is set.
+F:F1C8 GetAnimSize           ; Header byte 0: high nibble = columns, low = rows (tiles).
+F:F1DE PrepareSpriteAttrs    ; Header byte 1: sprite palette set ($FF = keep). Byte 2:
+F:F1DE ;                       1 = one attribute for every tile, else per-tile palettes.
+F:F209 SetSingleSpriteAttr
+F:F219 UnpackTileAttrs       ; Per-tile palettes for the current frame: frame number from
+F:F219 ;                       AnimFrameSeqs (by timer), 2-bit entries from AnimAttrs.
+F:F272 UnpackAttrBits        ; Four 2-bit palette numbers per byte, high bits first, into
+F:F272 ;                       sprite_tile_pal.
+F:F2AE ShiftDrawXToRight     ; draw_x += 8 * (columns - 1)
+F:F2C0 ShiftDrawYToBottom    ; draw_y += 8 * (rows - 1)
+F:F2D2 SetFlipSteps          ; Attribute flip bits and X/Y steps for sprite_flip.
+F:F329 NextTileAttr
+F:F347 DrawObjectGrid        ; Writes columns x rows sprites to OAM at $056A: tile numbers
+F:F347 ;                       count up from sprite_first_tile, left to right, top to
+F:F347 ;                       bottom. With hide_sprite_once set, Y is $F8 (hidden).
+F:F3D8 LoadSpritePalette     ; Queues 12 bytes (SpritePalettes[A]) for $3F14-$3F1F and
+F:F3D8 ;                       waits for the NMI to write them.
+F:F407 FlushVramBuffer       ; Ends the VRAM buffer at Y, marks it ready and waits for it.
+F:FBEC AnimTileSeqs          words:101:F ; per animation: first tile, by timer value
+F:FCB6 SpritePalettes        words:24:F  ; 12 bytes each
+F:FCE6 AnimFrameSeqs         words:101:F ; per animation: frame number, by timer value
+F:FDB0 AnimHeaders           words:101:F ; 4 bytes: size, palette set, attr mode, timer start
+F:FE7A AnimAttrs             words:101:F ; attr mode 1: one byte; else per-frame pointers
+F:EE52 MoveObjRight3         code
+F:EE5C MoveObjDown3          code
+F:EE66 MoveObjLeft3          code
+F:EE70 MoveObjUp3            code
+F:EE1E MoveObjUpLeft2        code
+F:EE2B MoveObjDownLeft2      code
+F:EE38 MoveObjDownRight2     code
+F:EE45 MoveObjUpRight2       code
+F:EE11 SaveObjectPos         code ; obj_x/obj_y of slot X to $0620/$0629
