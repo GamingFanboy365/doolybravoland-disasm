@@ -257,3 +257,37 @@ F:CD71 ;                       the player at X $80. Always clears scroll_request
 F:CD94 ScrollOnePixel        ; If CanMoveRight allows, scroll_x += 1 and scrolled_this_frame
 F:CD94 ;                       is set. On every 8th pixel, and when scroll_x wraps to 0, it
 F:CD94 ;                       runs the code that draws the next column of the stage.
+
+# ---- screens and metatiles ------------------------------------------------------
+# A stage is a row of 256-pixel screens. Each stage bank holds its screens at fixed
+# addresses: 16x14 metatile numbers per screen (224 bytes) from $8000, 256 metatile
+# definitions (4 tile numbers each) from $9340, and 56 attribute bytes per screen
+# from $9740. screen_id says which screen is being drawn.
+F:D52B DrawStageStart        ; Clears sprites, blanks the screen, draws screen_id into both
+F:D52B ;                       nametables ($2000 and $2400) and sets the starting scroll.
+F:D58A DrawScreen            ; Draws the screen at screen_tiles (16 columns x 14 rows of
+F:D58A ;                       metatiles) into nametable draw_nt_hi, then copies its 56
+F:D58A ;                       attribute bytes to $23C0 and $27C0.
+F:D602 DrawMetatile          ; A = metatile number: writes its 2x2 tiles at the PPU address
+F:D602 ;                       for draw_col/draw_row.
+F:D64D GetMetatilePtr        ; A = metatile number -> metatile_defs points at its 4 tile
+F:D64D ;                       numbers (table at $9340, or $9D00 on the map); Y = offset.
+F:D69E DrawMetatileColumnPart ; Used while scrolling: queues two tiles of a metatile in
+F:D69E ;                        vram_buffer, picking the left or right half by scroll_x.
+F:D6ED GetNametableAddr      ; Nametable address of metatile draw_col/draw_row into $04/$05.
+F:D709 SetScreenPointers     ; screen_tiles and screen_attrs for screen_id.
+F:D72A GetScreenList         ; screen_list = the current stage's list of screen numbers;
+F:D72A ;                       then falls into GetScreenFlags.
+F:D78A GetScreenFlags        ; A = the current stage's flag byte for screen_id. Bit 0 set:
+F:D78A ;                       scrolling may continue past this screen.
+F:D73E ScrollBlocked         ; Carry set when screen_id's flags do not allow the scroll that
+F:D73E ;                       scroll_request asks for.
+F:D74C AdvanceScreen
+F:D765 StepScreenId          ; Moves screen_id to the entry after (screen_step 1) or before
+F:D765 ;                       (screen_step 2) it in screen_list.
+F:D85D NametableRowAddrs     data:62 ; PPU address of each tile row, 2 bytes per row
+F:D89B StageScreenLists      words:8:6,3,2,7,1,4,5,8 ; by stage, in that stage's bank
+F:D8AB StageScreenFlags      words:8:6,3,2,7,1,4,5,8 ; by stage: one flag byte per screen number
+F:D8BB Palettes              words:12:6,3,2,7,1,4,5,8,F,F,F,F ; by scene_index; 0-7 are in the stage's bank
+F:D93D ScreenTiles           words:22:F ; by screen number; read through the current stage bank
+F:D969 ScreenAttrs           words:22:F ; by screen number; read through the current stage bank

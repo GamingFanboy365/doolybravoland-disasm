@@ -49,6 +49,25 @@ stage bank. Pressing Start during one of its waits (`StageClearWait`) skips
 straight to that return. In bank 1, for example, the code then sets bit 4 of
 `stages_cleared` and makes the main loop go back to the map.
 
+## Screens
+
+A stage is a row of 256-pixel-wide screens and only scrolls right
+(`RequestScroll`, `ScrollRight`). Each stage bank (1-8) stores its screens at
+the same addresses:
+
+| Address | Contents |
+|---|---|
+| `$8000` | 22 screens x 224 bytes: 16 columns x 14 rows of metatile numbers |
+| `$9340` | 256 metatiles x 4 tile numbers (top-left, top-right, bottom-left, bottom-right) |
+| `$9740` | 22 screens x 56 attribute bytes |
+
+`ScreenTiles` and `ScreenAttrs` in the fixed bank give these addresses by
+screen number, and `DrawScreen` draws one screen (the map uses metatiles at
+`$9D00` instead). Which screens a stage uses, and in which order, comes from
+the stage's list (`StageScreenLists`), with one flag byte per screen
+(`StageScreenFlags`): when bit 0 is clear the stage stops scrolling at that
+screen. The stage's palette is in its bank too (`Palettes`).
+
 ## Layout shared by banks 1-8
 
 Banks 1-8 are byte-identical at `$A000-$A02C` and `$A040-$A0B5`.

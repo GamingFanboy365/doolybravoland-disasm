@@ -1,6 +1,12 @@
 # RAM labels. Format: <addr> <name> [size] [; comment]
 00   ppuctrl_shadow        ; last value meant for $2000; the NMI rewrites PPUCTRL from it
 01   ppumask_shadow        ; last value meant for $2001; the NMI rewrites PPUMASK from it
+04   draw_ppu_addr     2   ; nametable address being drawn to
+06   screen_tiles      2   ; metatile numbers of the screen being drawn
+08   screen_attrs      2   ; attribute bytes of the screen being drawn
+0A   metatile_defs     2   ; tile numbers of the metatile being drawn
+0C   screen_list       2   ; current stage's screen order
+0E   screen_flags      2   ; current stage's flag bytes, indexed by screen number
 1B   ppu_copy_src      2   ; source pointer used by PpuCopyBlock
 1D   pose_tiles        2   ; source of the current player pose's tiles (bank $0D)
 33   joy_buttons           ; controller state from ReadJoypad (A=$80 B=$40 Sel=$20 Start=$10 U D L R)
@@ -24,6 +30,11 @@ B7   sfx_slot              ; the slot StepSoundEffect plays (the last one starte
 0500 scroll_x              ; written to PPUSCROLL every NMI
 0501 scroll_y              ; written to PPUSCROLL every NMI
 0503 scene_index            ; selects palette, song and other per-scene tables
+0504 draw_nt_hi            ; $20 or $24: nametable DrawScreen draws into
+0505 draw_col              ; column (in tiles) DrawScreen is at
+0506 draw_row              ; row (in tiles) DrawScreen is at
+0507 screen_id             ; screen of the stage being shown/drawn
+0508 screen_step           ; 1 = StepScreenId moves forward, 2 = back
 050A scroll_request        ; set by RequestScroll; ScrollRight acts on it and clears it
 050F walk_anim_timer       ; counts down 4 calls between walk animation steps
 0510 player_pose           ; animation frame/pose shown for the player
