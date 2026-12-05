@@ -80,10 +80,10 @@ reach everything that ran. The list only holds addresses.
 <!-- progress:start -->
 | Measure | Done | Total | % |
 |---|---:|---:|---:|
-| Subroutines (JSR targets) named | 121 | 278 | 43.5% |
-| Code labels named | 138 | 1011 | 13.6% |
+| Subroutines (JSR targets) named | 130 | 278 | 46.8% |
+| Code labels named | 147 | 1011 | 14.5% |
 | Data labels named | 46 | 215 | 21.4% |
-| RAM addresses named | 170 | 347 | 49.0% |
+| RAM addresses named | 173 | 347 | 49.9% |
 | Data blocks/tables described | 54 | - | - |
 | PRG bytes traced as code | 18449 | 262144 | 7.0% |
 

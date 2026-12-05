@@ -85,7 +85,7 @@ B7   sfx_slot              ; the slot StepSoundEffect plays (the last one starte
 05E6 freeze_timer      2   ; $05E6 = passes/256, $05E7 = passes; counted down in the main loop
 05E8 invincible_timer  2   ; $05E8 = passes/256, $05E9 = passes
 05EC frame_parity          ; flips between 0 and 1 every main-loop pass
-05ED obj_param         9 ; per object slot, from ObjTypeInitParam
+05ED obj_hp            9 ; per object slot: projectile hits left (from ObjTypeHitPoints)
 05F8 nmi_count             ; incremented by every NMI
 05F9 hud_dirty             ; nonzero: the HUD is redrawn (see $C913) and this is cleared
 0632 aux_type          8 ; second object list: type per slot, 0 = free (see SpawnAuxObject)
@@ -125,3 +125,6 @@ B7   sfx_slot              ; the slot StepSoundEffect plays (the last one starte
 0582 actor_x             ; DrawActorSlot0
 0583 actor_y
 0584 actor_frame         ; bit 7: flip horizontally
+05BD proj_hit_result     ; ProjectileHitsObject: 0 none, 1 defeated, 2 hit
+057E event_state         ; when not 0, projectile hits count down event_hp instead
+0581 event_hp

@@ -100,7 +100,7 @@ record is 4 bytes, and `$FF` ends the list:
 While scrolling, a record spawns when the scroll position reaches its X,
 and the object enters at X `$E8`. When a stage starts (`spawn_at_place`),
 the records of the first screen spawn at their own X instead. A new object
-takes the first free slot, gets `obj_param` from `ObjTypeInitParam`, and is
+takes the first free slot, gets `obj_hp` from `ObjTypeHitPoints`, and is
 removed again if all objects no longer fit in OAM.
 
 ## Background collision

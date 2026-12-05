@@ -303,7 +303,7 @@ F:E437 GetObjectOamOffset    ; Adds up the OAM bytes (table at $A000 of the stag
 F:E437 ;                       type) of every used slot below cur_obj_slot, starting at $68.
 F:E437 ;                       Result in $056A; carry set if it is not within $68-$DF.
 F:E56B StageObjectLists      words:8:1,2,3,4,5,6,7,8 ; by stage set, in the set's bank
-F:DA10 ObjTypeInitParam      data:70 ; by type-1: copied to obj_param when an object spawns
+F:DA10 ObjTypeHitPoints      data:70 ; by type-1: starting obj_hp
 F:DE6A IsTilePassable        ; A = background tile at a test point. If it is on the stage's
 F:DE6A ;                       deadly list (and the player is not already dying) the death
 F:DE6A ;                       sequence starts. Carry clear if the tile is on the stage's
@@ -391,3 +391,21 @@ F:C97D ;                       actor_y with timer value actor_frame (bit 7: flip
 F:C97D ;                       horizontally). Used by the per-stage code.
 F:EF47 StartSong0A           ; song_id = $0A, restart the sound driver.
 F:EF50 DisableRendering      ; PPUCTRL and PPUMASK = 0 (shadows unchanged).
+
+# ---- projectile hits -------------------------------------------------------------
+F:DA91 CheckProjectileHits   ; Tests each active projectile against the current object
+F:DA91 ;                       and removes a projectile that hit.
+F:DBD6 ProjectileHitsObject  ; Point $056D/$056E (a projectile) against object
+F:DBD6 ;                       cur_obj_slot; types $38 and up cannot be hit unless
+F:DBD6 ;                       event_state is set. A hit takes one obj_hp (or one
+F:DBD6 ;                       event_hp while event_state is set; at 0 event_state = 3).
+F:DBD6 ;                       Sets proj_hit_result: 1 = object defeated, 2 = hit.
+F:DA56 SetObjectHitbox       ; $0573/$0574 = object position + its animation size in pixels.
+F:DC40 RemoveProjectile0
+F:DC53 RemoveProjectile1
+F:DC66 RemoveProjectile2
+F:DB15 HideSpareObjectOam    ; Moves off screen the OAM entries after the objects, up to $E0.
+F:DB4F RemoveObject          ; Hides the object's sprites. Unless proj_hit_result is set
+F:DB4F ;                       the slot is freed; otherwise ObjectDefeated.
+F:DB84 ObjectDefeated        ; Turns the object into type $3A and plays sound effect 3.
+F:DB84 ;                       Types $16 and $26 first run banked code ($A4F2 / $A7DE).
