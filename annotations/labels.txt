@@ -363,7 +363,7 @@ F:F407 FlushVramBuffer       ; Ends the VRAM buffer at Y, marks it ready and wai
 F:FBEC AnimTileSeqs          words:101:F ; per animation: first tile, by timer value
 F:FCB6 SpritePalettes        words:24:F  ; 12 bytes each
 F:FCE6 AnimFrameSeqs         words:101:F ; per animation: frame number, by timer value
-F:FDB0 AnimHeaders           words:101:F ; 4 bytes: size, palette set, attr mode, timer start
+F:FDB0 AnimHeaders           words:101:F ; 5 bytes: size, palette set, attr mode, timer start, OAM bytes (read by SpawnAuxObject)
 F:FE7A AnimAttrs             words:101:F ; attr mode 1: one byte; else per-frame pointers
 F:EE52 MoveObjRight3         code
 F:EE5C MoveObjDown3          code
@@ -686,7 +686,7 @@ F:FF68 ;                        used by the title screen and the world map
 1:B150 ;                       along WaveMoveObject1, drawn flipped.
 1:B18E Obj02Update1          ; Animation 3. First time spawns aux type 3; moves left along the wave.
 1:B1BB WaveMoveObject1       ; X +-2 ($075C,x = 1: left) and Y + next offset of the wave table at
-1:B1BB ;                       $F88A ($076F,x step, back to 0 at $0778,x).
+1:B1BB ;                       WaveOffsets ($076F,x step, back to 0 at $0778,x).
 1:B219 Obj01Update1          ; Animation 1, enters at X $D4, moves left 2 per frame; once it is
 1:B219 ;                       within 16 px of the player it calls DropAuxObjects1.
 1:B296 DropAuxObjects1       ; Once per object: SpawnAuxObject types 4, 5 and 6 at its position.
@@ -980,7 +980,7 @@ F:FF68 ;                        used by the title screen and the world map
 6:A4E9 Obj37Handler6         code ; type $37: Obj37Update6
 6:A4F2 Obj16Defeated6        code ; ObjectDefeated calls it ($DB9E) for type $16, after clearing all
 6:A4F2 ;                       objects: type $3F in slot 7 at X $D8 Y $A0, obj_phase(_timer) 0.
-6:A50C MoveOnPath6           ; Y = path: word Y of dat_F790 points at Y offsets, word Y+1 at X
+6:A50C MoveOnPath6           ; Y = path: word Y of PathOffsetPtrs points at Y offsets, word Y+1 at X
 6:A50C ;                       offsets. obj_y/x = offset[$076F,x] + $0629/$0620; $076F,x steps
 6:A50C ;                       and wraps to 0 at $0778,x.
 6:A551 Obj13Update6          ; Animation $22, ObjJumpWalkThrow without throwing (air frame $0A).
@@ -1342,3 +1342,88 @@ E:B000 BigCharTilesB         data:4096 ; the same when the half byte is not 0
 7:AC92 FinalSceneAttrs7      data:20 ; ClearSceneAttrs entry 8
 8:AC90 ClearSceneTiles8      data:112 ; ClearSceneTiles entry 7
 8:AD00 ClearSceneAttrs8      data:20 ; ClearSceneAttrs entry 7
+# ---- round 3 leftovers: unnamed subroutines in banks 1, 2, 8 and fixed-bank data ----
+1:B225 Obj01MoveLeft1        ; $071D = 1 (move left), then PassPlayerDropAux1.
+1:B248 PassPlayerDropAux1    ; $071D = 1: X -2 per frame, DropAuxObjects1 once X < player_x+16, drawn;
+1:B248 ;                       else X +4 per frame, DropAuxObjects1 once X >= player_x-16, drawn
+1:B248 ;                       flipped. Keeps the two bounds in sprite_first_tile and player_near_x.
+1:B2F6 Obj03HomeRight1       ; $0726 = 1, speed limits +-2, target X $D0 and Y = player_y (-$28 while
+1:B2F6 ;                       the first projectile slot is active), MoveObjectTowardTarget, Obj03Draw1.
+1:B32F Obj03RunLeft1         ; $0726 = 1; X -6 (MoveObjLeft3 twice) while X >= $20; timer 4; Obj03Draw1.
+1:B34A Obj03HomeLeft1        ; $0726 = $FF, speed limits +-2, target X $20 and Y = player_y (+$20 while
+1:B34A ;                       the first projectile slot is active), MoveObjectTowardTarget, Obj03Draw1.
+1:B383 Obj03RunRight1        ; $0726 = $FF; X +6 (MoveObjRight3 twice) while X < $D0; timer 4; Obj03Draw1.
+1:B39E Obj03Draw1            ; obj_anim 4, AnimateObject, then DrawObject when $0726 is negative,
+1:B39E ;                       else DrawObjectHFlip.
+1:B3C1 ClearSceneObject1     ; Animation $49 at clear_obj_index 0 (PlaceClearSceneObject). The first
+1:B3C1 ;                       time ($0726 not $33) $071D = 4; for those 4 calls obj_x -= $10 and
+1:B3C1 ;                       AnimateAndDrawObject; afterwards it returns without drawing.
+1:B3F9 SetIntroPalette1      ; stage_clear_id $0A, WriteFadedPalette of 24 bytes from palette 0
+1:B3F9 ;                       (IntroFadePalette).
+1:B52F IntroDrawFlipped1     ; AnimateObject, OAM offset $4C, DrawObjectHFlip, IntroFrameDelay1.
+1:B547 IntroDraw1            ; AnimateObject, OAM offset $4C, DrawObject, then falls into IntroFrameDelay1.
+1:B552 IntroFrameDelay1      ; DelayX $A0, with an extra DelayX $98 first once $072F is $33 (the
+1:B552 ;                       walk-in of IntroSequence has finished).
+1:B565 FadeInIntroPalettes1  ; stage_clear_id 9, fade_len 4: FadeInPalette for palettes 0, 1, 2 in turn.
+2:A887 AnimateAndDrawObject2 ; AnimateObject, DrawObject (tail of Obj04Update2).
+2:A904 HomeVertically2       ; The first time ($0726 not $30) the target is the current obj_x and
+2:A904 ;                       $0738 (player_y+16 from ChasePlayer2). X speed limit 0, Y +-1, so
+2:A904 ;                       MoveObjectTowardTarget only moves it up or down.
+2:A9BB ClearSceneSlot0_2     ; Slot 0: animation $4A at ClearSceneObj entry 1, OAM $4C, AnimateAndDrawObject.
+2:A9D6 ClearSceneSlot1_2     ; Slot 1: animation $4B at entry 2, OAM $C0. While $0795 (3 from
+2:A9D6 ;                       PlaceClearSceneObject) is not 0 it counts down and the object moves
+2:A9D6 ;                       2 px up and left; from then on it is drawn with hide_sprite_once.
+8:AA6F AnimateAndDrawObject8 ; AnimateObject, DrawObject (tail of Obj26Update8).
+F:D8D3 IntroFadePalette      data:24 ; FadePalettes entry 10; SetIntroPalette1 writes 24 bytes from it
+F:E72D StageTitle0           data:34 ; StageTitleText strings: nametable low byte (high $21), 8 bytes per character, $FF
+F:E74F StageTitle5           data:34
+F:E771 StageTitle1           data:50
+F:E7A3 StageTitle2           data:50
+F:E7D5 StageTitle3           data:50
+F:E807 StageTitle4           data:42
+F:E831 StageTitle6           data:34
+F:E853 StageTitle7           data:49 ; its $FF end byte ($E884) keeps its own label: DrawClearedMarks reads it as MapCursorX-1
+F:F6FA MusicVolume0          data:5 ; MusicVolumeTables entry 0 (pulse 1), by instrument; 5 bytes up to the next table
+F:F6FF MusicSweep0           data:5 ; MusicSweepTables entry 0
+F:F704 MusicVolume1          data:5 ; pulse 2
+F:F709 MusicSweep1           data:5
+F:F70E MusicVolume2          data:5 ; triangle
+F:F713 MusicSweep2           data:5
+F:F790 PathOffsetPtrs        words:21 ; MoveOnPath6: path n uses word n (Y offsets) and n+1 (X offsets). Also SfxStreams entries 8 and 9
+F:F802 PathYOffsets0D        data:48 ; Y offsets of path $0D (Obj35Update6, $30 steps); most PathOffsetPtrs entries point here
+F:F832 PathXOffsets0D        data:48 ; X offsets of path $0D
+F:F862 PathXOffsets0F        data:8 ; X offsets of path $0F (Obj36Update6, 8 steps)
+F:F86A OrbitYOffsets         data:8 ; Y offsets of paths $0F and $11
+F:F872 PathXOffsets11        data:8 ; X offsets of path $11 (Obj37Update6)
+F:F87A GroupPointX           data:5 ; MoveToGroupPoint8: target X by point 0-4
+F:F87F GroupPointY           data:5 ; target Y by point 0-4
+F:F884 SlideStepX            data:4 ; ObjFallSlide8: added to obj_x each frame, by piece 0-3
+F:F888 WaveTables            words:1 ; WaveMoveObject1 takes entry 0
+F:F88A WaveOffsets           data:12 ; Y step per frame; $0778 (12 from ResetObjectState) is the length
+F:F8AC SpritePalette18       data:12 ; SpritePalettes entries 18-23
+F:F8B8 SpritePalette19       data:12
+F:F8C4 SpritePalette20       data:12
+F:F8D0 SpritePalette21       data:12
+F:F8DC SpritePalette22       data:12
+F:F8E8 SpritePalette23       data:12
+F:FF92 ThrowStepFrames       data:18 ; ObjThrowStep: obj_anim_timer by step ($074A); 16 are read with jumper_throw_steps $10
+F:FFA4 AnimNull              data:1 ; 0: all four animation pointers of animation 0, frame and attribute pointers of $38
+F:FFA5 Anim38Tiles           data:7 ; first tile by timer 0-6
+F:FFAC Anim38Header          data:5 ; 5 header bytes: size, palette set, attr mode, timer start, OAM bytes
+F:FFB1 Anim58Tiles           data:24 ; timer 0-$17
+F:FFC9 Anim5BTiles           data:1 ; animations $5B-$61 have one frame each
+F:FFCA Anim5CTiles           data:1
+F:FFCB Anim5DTiles           data:1
+F:FFCC Anim5ETiles           data:1
+F:FFCD Anim5FTiles           data:1
+F:FFCE Anim60Tiles           data:1
+F:FFCF Anim61Tiles           data:1
+F:FFD0 Anim62Tiles           data:2 ; timer 0-1
+F:FFD2 Anim63Tiles           data:1
+F:FFD3 Anim64Tiles           data:1
+F:FFD4 Anim58Header          data:5
+F:FFD9 Anim5Bto61Header      data:5 ; shared by animations $5B-$61
+F:FFDE Anim62Header          data:5
+F:FFE3 Anim63and64Header     data:5
+F:FFE8 AnimPal1Attr          data:1 ; attribute byte (palette 1) of animation $5B
+F:FFE9 AnimPal0Attr          data:1 ; attribute byte (palette 0) of $58 and $5C-$64; also their frame pointers (unused in attr mode 1)

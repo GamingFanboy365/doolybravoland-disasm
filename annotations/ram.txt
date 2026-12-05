@@ -194,3 +194,54 @@ C0   fade_floor_color      ; colour used for faded entries below 0 (palette byte
 07BF final_slot2_done      ; FinalSceneHandler7: $45 once slot 2 has left (X $A0)
 056B platform_under_player ; type of the platform object the player stands on, 0 if none (FindPlatformUnderPlayer)
 0585 event_aux             ; stage event scratch: place index in banks 4 and 6, other uses in banks 5 and 8
+# ---- round 3 leftovers: RAM used by the fixed bank ----
+2F   tile_src          2   ; pointer to tile bytes copied into vram_buffer (UploadBigCharTiles, AnimateScene7Tiles)
+31   vram_write_ptr    2   ; UploadBigCharTiles: where the next tile byte goes in vram_buffer
+76   sfx_ptr           2   ; StepSoundEffect: working copy of the slot's stream pointer
+78   sfx_stream        6   ; per sound effect slot (index slot*2): pointer to its next step
+7E   sfx_period        2   ; StepSoundEffect: NotePeriods value, shifted per octave; $7E to $400E, $7F to $400F
+B2   sfx_octave        3   ; per slot: octave field of the current step (shift count + 1)
+B8   sfx_slot_x2           ; sfx_slot * 2, index into sfx_stream
+C1   fade_pal_offset       ; WriteFadedPalette: fade_first_pal*4, PPU low byte and source index
+0301 vram_buf_addr_hi      ; first vram_buffer entry: PPU address high (indexed forms reach later entries)
+0302 vram_buf_addr_lo      ; first entry: PPU address low (DrawEndingTextLine writes its data as $0302,y from y=1)
+0303 vram_buf_data         ; first entry: start of the data bytes
+0532 last_scroll_request   ; ScrollOnePixel: scroll_request at the last column drawn; if it differs, the screen is advanced first
+0534 attr_merge_temp       ; DrawScrollColumn: attribute bits kept from the old byte before ORing in the new ones
+056C scratch_056C          ; work byte: screen_id copy (RequestScroll), metatile page (GetMetatilePtr), tile to find (CheckSolidTile, CheckDeadlyTile, FindTileInList), column maths (GetBgTileAtPoint), tile address high (UploadBigCharTiles)
+056D scratch_056D          ; work byte: player box left (SetPlayerHitbox, BoxesOverlap), point X (GetBgTileAtPoint, ProjectileHitsObject), saved type (SaveObjTypeAndPos), HUD and game-over drawing, OAM offset (DrawClearedMark), nametable high byte (DrawBigCharTileRows)
+056E scratch_056E          ; work byte: player box top (SetPlayerHitbox, BoxesOverlap), point Y (GetBgTileAtPoint), saved X (SaveObjTypeAndPos), HUD and game-over drawing, nametable low byte (DrawBigCharTileRows), bank (LoadStageGraphics)
+056F scratch_056F          ; work byte: player box right (SetPlayerHitbox, BoxesOverlap), saved Y (SaveObjTypeAndPos), character count (DrawBigCharacters, DrawBigCharTileRows)
+0570 scratch_0570          ; work byte: player box bottom (SetPlayerHitbox, BoxesOverlap), bank to select (LoadStageGraphics, LoadWorldMapTiles, SetStageBank, DrawBigCharTileRows)
+0571 scratch_0571          ; work byte: object X for the box test (TestObjectHit, SetAuxHitbox, BoxesOverlap), string index (DrawBigCharacters, UploadBigCharTiles), cursor stage (WorldMap)
+05CF obj_var_05CF      9   ; per slot: target X of MoveObjectTowardTarget; circle centre X in CircleAroundCentre4; ObjJumpWalkThrow sets 3 after its first call
+05D8 obj_target_y      9   ; per slot: target Y of MoveObjectTowardTarget (circle centre Y in CircleAroundCentre4)
+0701 obj_var_0701      9   ; per slot: X speed of MoveObjectTowardTarget (signed); ObjJumpWalkThrow: nonzero = throw steps first; circle step in CircleAroundCentre4. ResetObjectState sets $0700-$0708 instead
+070B obj_vel_y         9   ; per slot: Y speed of MoveObjectTowardTarget (signed). ResetObjectState sets $070A-$0712 instead
+0714 obj_var_0714      9   ; per slot: once-flags (PlaceClearSceneObject $10, ObjThrowStep $2C, DropAuxObjects1 $10); counters in stage code
+071D obj_var_071D      9   ; per slot: ObjJumpWalkThrow first-call flag ($33); ObjWalkFallTurn mode (3); type $3A state (DefeatedObjHandler); counters and directions in stage code
+0726 obj_var_0726      9   ; per slot: ObjJumpWalkThrow hop cycle frame count (a new hop at $30); facing / once-flags / counters in stage code
+072F obj_var_072F      9   ; per slot: ObjWalkFallTurn direction (0 = left); ObjJumpWalkThrow fall speed; other uses in stage code
+0738 obj_var_0738      9   ; per slot: ObjJumpWalkThrow and SetFrameDrawFacing direction (0 = left, drawn flipped); ObjWalkFallTurn fall speed; other uses in stage code
+0741 obj_var_0741      9   ; per slot: SetObjectXD4Once flag ($20); ObjJumpWalkThrow wall-turn countdown; other uses in stage code
+074A obj_var_074A      9   ; per slot: ObjThrowStep step; other uses in stage code
+0753 obj_var_0753      9   ; per slot: ObjJumpWalkThrow / ObjJumpRise falling flag; other uses in stage code
+075C obj_dir_x         9   ; per slot: 1 = ObjMoveX and WaveMoveObject1 move left, other values right
+076F obj_var_076F      9   ; per slot: step of WaveMoveObject1 and MoveOnPath6; ObjJumpRise rise speed (counts down)
+0778 obj_var_0778      9   ; per slot: number of steps before obj_var_076F wraps (12 from ResetObjectState); ObjJumpRise reload value
+0788 rng_retry_shifts      ; RandomUpTo: shifts per retry; only written (0) when the limit is 0, so retries use whatever it holds
+0789 move_max_dx           ; MoveObjectTowardTarget: X speed upper limit (signed)
+078A move_min_dx           ; X speed lower limit (also MoveAuxTowardY2)
+078B move_max_dy           ; Y speed upper limit (also MoveAuxTowardY2)
+078C move_min_dy           ; Y speed lower limit (also MoveAuxTowardY2)
+07A2 attr_bytes_left       ; UnpackAttrBits: attribute bytes left to unpack, counts down to $FF
+07B0 aux_spawn_type        ; SpawnAuxObject: the type passed in A
+07B2 aux_oam_pos           ; running OAM offset of the aux objects from $E0 (GetAuxOamOffset, HideSpareAuxOam)
+07B6 block_ppu_hi          ; DrawTileBlock14x8: nametable address of the row
+07B7 block_ppu_lo
+07B8 block_col             ; DrawTileBlock14x8: column 0-13
+07B9 block_row             ; DrawTileBlock14x8: row 0-7
+065F aux_vel_x         8   ; per aux slot: X speed (MoveAuxTowardY2 in bank 2); cleared by ResetObjectState
+0668 aux_vel_y         8   ; per aux slot: Y speed (MoveAuxTowardY2)
+07D3 aux_target_y          ; bank 2: Y that MoveAuxTowardY2 steers toward (Obj06Update2 stores player_y)
+07A8 player_near_x         ; stage code: X bound near the player that obj_x is compared with (player_x-16 in bank 1, +$20 in bank 3)
