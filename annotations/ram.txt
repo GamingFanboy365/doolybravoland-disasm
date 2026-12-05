@@ -245,3 +245,52 @@ C1   fade_pal_offset       ; WriteFadedPalette: fade_first_pal*4, PPU low byte a
 0668 aux_vel_y         8   ; per aux slot: Y speed (MoveAuxTowardY2)
 07D3 aux_target_y          ; bank 2: Y that MoveAuxTowardY2 steers toward (Obj06Update2 stores player_y)
 07A8 player_near_x         ; stage code: X bound near the player that obj_x is compared with (player_x-16 in bank 1, +$20 in bank 3)
+
+# ---- round 4: remaining raw RAM operands ----
+02   palette_ptr       2   ; LoadPalette: Palettes[scene_index]
+14   unused_14             ; only written (0, ResetStageState)
+15   player_tile_order_ptr 2 ; SetPlayerSpriteTiles: PlayerTileOrders[player_facing]
+17   proj_pos_ptr      2   ; DrawProjectile: ProjectilePosPtrs[slot] (Y, then X)
+19   proj_oam_ptr      2   ; DrawProjectile: ProjectileOamPtrs[slot], the OAM entry written
+21   scroll_attr_ptr   2   ; DrawScrollColumn: attribute bytes of the screen before screen_id in screen_list (it steps with screen_step 2) plus scroll_x/32; some of their bits are merged into the current screen's attribute byte
+25   obj_handler_ptr   2   ; UpdateObjects: jump vector to the object's handler (table at $A046 of the stage bank)
+34   unused_34             ; only written (0, ResetStageState)
+70   ptr_70            2   ; work pointer: animation tables (AnimateObject, GetAnimFirstTile, SpawnAuxObject, SetObjectAnim, GetAnimHeader, GetAnimAttrs), FadePalettes, ClearSceneAttrs, ClearSceneTiles; WaveTables (bank 1), path Y offsets (bank 6)
+72   ptr_72            2   ; work pointer: aux handler jump vector (RunAuxObjectHandler), attribute bits (UnpackTileAttrs/UnpackAttrBits), SpritePalettes entry (LoadSpritePalette); ending text line (bank 1), path X offsets (bank 6)
+74   ptr_74            2   ; work pointer: StageClearHandlers jump vector (RunStageClearHandler), AnimFrameSeqs entry (UnpackTileAttrs)
+8A   music_vol_ptr     2   ; UpdateMusicChannel: MusicVolumeTables entry of the channel
+8C   music_sweep_ptr   2   ; UpdateMusicChannel: MusicSweepTables entry of the channel
+9D   music_note_byte       ; UpdateMusicChannel: first byte of the note (low nibble = instrument)
+9E   music_note_len        ; UpdateMusicChannel: high nibble of that byte, copied to music_note_ticks
+9F   music_octave          ; UpdateMusicChannel: octave field of the second byte (shift count + 1)
+A0   music_period      2   ; UpdateMusicChannel: NotePeriods value, halved per octave; low byte to $4002+X, high to $4003+X
+A5   unused_A5             ; only written (0, ResetObjectState)
+B5   sfx_step_byte         ; StepSoundEffect: first byte of the step (low nibble = volume index)
+B6   unused_B6             ; only written: StepSoundEffect stores the high nibble of the step's first byte
+B9   unused_B9             ; only written (0, ResetObjectState)
+031F vram_buf2_len         ; second vram_buffer entry when the first holds 28 bytes (DrawScrollColumn: the same column for the other nametable)
+0320 vram_buf2_addr_hi
+0321 vram_buf2_addr_lo
+0322 vram_buf2_data        ; DrawMetatileColumnPart writes each tile here as well as to the first entry
+0509 unused_0509           ; only written (0, ResetStageState)
+050E unused_050E           ; only written (0, ResetStageState)
+0531 unused_0531           ; only written (0, ResetStageState and UploadPoseTilesSecond)
+0533 unused_0533           ; only written (0, ResetStageState)
+0569 unused_0569           ; only written (0, SetCurObjAnim58 and SetCurObjAnim62)
+0576 unused_0576           ; only written (0, ResetStageState)
+057A unused_057A           ; only written (0, StepIdleAnim)
+057B unused_057B           ; only written (0, ResetStageState)
+057C unused_057C           ; only written (1, ResetStageState)
+0589 bg_lookup_ahead       ; while set, GetBgTileAtPoint steps screen_id one entry forward (back when adjacent_is_next is set) for its lookup and undoes it after. ScrollOnePixel sets 1 when scroll_x wraps while screen_advance_blocked (it then steps screen_id itself), else 0
+058A adjacent_is_next      ; SetAdjacentScreenTiles: 0 = the screen before screen_id, else the one after; also flips GetBgTileAtPoint's steps, and ScreenIdForward/Back do nothing while it and screen_advance_blocked are set. Traced code only writes 0; a 1 is stored only by untraced bytes at $CC40
+058B bg_lookup_back        ; never set: only written 0 (DrawStageStart). While set, GetBgTileAtPoint would step screen_id back one entry for its lookup (and forward after)
+058C walked_left           ; RequestScroll sets 1 when player_move_dir is 2 (left); ScrollOnePixel clears it; DrawStageStart sets 2. Only read by CanMoveRight, whose two branches compute the same X
+05CD unused_05CD           ; only written: UpdateObjects copies obj_oam_offset here before each handler
+064D unused_064D       9   ; only written (0, ResetObjectState, 9 slots like the aux arrays around it)
+0794 temp_0794             ; bank 1 intro: delay count, incremented per scroll step; bank 5 FireAuxSweep5: copy of the sweep step
+0795 temp_0795             ; PlaceClearSceneObject sets 3; bank 2 counts it down (ClearSceneSlot1_2); bank 8: group mode 1-3 read by Obj26Update8
+0796 clear_objs_draw_count ; bank 8 DrawClearSceneObjects8: calls so far; the byte at AnimNull+count being 0 hides the objects
+07C6 fade_out_temp         ; WriteFadedPalette: colour minus fade_out_amount, tested for below 0
+07C7 fade_in_temp          ; WriteFadedPalette: colour minus fade_in_amount, tested for below 0
+07C8 unused_07C8           ; only written (0, ResetObjectState)
+07D9 unused_07D9           ; only written: StageClearSequence 0 then 1, StageClearFrameDone 0 after the fade in

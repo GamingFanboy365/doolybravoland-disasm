@@ -81,10 +81,10 @@ reach everything that ran. The list only holds addresses.
 | Measure | Done | Total | % |
 |---|---:|---:|---:|
 | Subroutines (JSR targets) named | 375 | 375 | 100.0% |
-| Code labels named | 1138 | 1539 | 73.9% |
-| Data labels named | 283 | 423 | 66.9% |
-| RAM addresses named | 298 | 361 | 82.5% |
-| Data blocks/tables described | 355 | - | - |
+| Code labels named | 1539 | 1539 | 100.0% |
+| Data labels named | 287 | 423 | 67.8% |
+| RAM addresses named | 357 | 361 | 98.9% |
+| Data blocks/tables described | 366 | - | - |
 | PRG bytes traced as code | 27257 | 262144 | 10.4% |
 
 Measured by `tools/progress.py`; do not edit by hand.
@@ -95,10 +95,8 @@ Measured by `tools/progress.py`; do not edit by hand.
 - Run the game further (later parts of stages, the ending) to reach the
   remaining handler code, and describe the tables behind the indirect `jmp`s
   at `$E49A`, `$ECFA` and `$EF00`.
-- Name the remaining jump targets inside routines (`loc_` labels) and the
-  per-slot object arrays at `$0701-$0778`, whose use differs by object type.
-- Look at the unused areas: bank 12 `$8B60-$AFFF` and the stage-bank tails
-  after the object lists.
+- The per-slot object arrays at `$0701-$0778` have generic names, because
+  each object type uses them differently; name them per type where it helps.
 - Converter to an MMC1 board (planned, after the code is better understood).
 
 ## Licence

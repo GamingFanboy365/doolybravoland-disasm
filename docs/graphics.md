@@ -52,9 +52,36 @@ Several copies are longer than the block they start at:
 
 These ranges are not read by any copy the code makes:
 - bank 0 `$B93F-$BFFF` and bank 11 `$BBC0-$BFFF`: zero filler;
-- bank 12 `$8B60-$AFFF`: varied data that looks like tiles;
+- bank 12 `$8B60-$9FFF` (`UnusedTiles12`): 330 tiles that look like sprite
+  graphics (poses in 16-pixel blocks). Apart from a few blank or uniform
+  tiles, they appear nowhere else in the ROM;
+- bank 12 `$A000-$AFFF` (`UnusedBgTiles12`): nearly the same as bank 10's
+  `StageSet6BgTiles` at the same addresses. 53 bytes differ, in six tiles
+  (`$A540`, `$A7C0-$A7FF` and `$AB20`), so it is probably another version
+  of stage set 6's background tiles;
 - bank 12 `$BD00-$BFFF`: zero filler;
 - bank 13 `$8FA0-$8FFF` and `$B700-$BFFF`.
 
 Most of the big-character tiles in bank 14 are also never used: the eight
 stage title strings use 65 of them.
+
+## Unused areas in the stage banks
+
+After its object list, each stage bank has space nothing reads. Each one has
+an `UnusedNTail` label. Some of it is not zero:
+
+| Bank | Range | Contents |
+|---|---|---|
+| 1 | `$BFF7-$BFFF` | zeros |
+| 2 | `$AFB8-$BCAF` | zeros, up to `FinalSceneBgTiles` |
+| 3 | `$AC5A-$AFFF` | zeros, up to `GameOverBgTiles` |
+| 4 | `$ACF4-$AFFF` | zeros, up to `IntroSpriteTiles` |
+| 5 | `$B02B-$BFFF` | zeros to `$B100`; `$B101-$BFFE` are the same bytes as bank 3's `GameOverBgTiles` at the same addresses; the last byte is `$FF` |
+| 6 | `$AC1E-$B04F` | zeros to `$AFFF`; `$B000-$B04F` are the same 5 tiles as the end of `FinalSceneBgTiles` (bank 2 `$BFB0-$BFFF`) |
+| 7 | `$B119-$BE4F` | zeros to `$B2FF`; `$B300-$BE4F` are the same bytes as bank 4's `IntroSpriteTiles` at the same addresses |
+| 8 | `$B035-$BFFF` | zeros |
+
+The copies in banks 5, 6 and 7 sit at the same addresses as the blocks they
+match, so they are probably what was left behind when other data was
+placed over them.
+

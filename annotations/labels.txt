@@ -209,8 +209,9 @@ F:D9EC ProjectileOamPtrs     words:3 ; per slot: its OAM entry
 
 # ---- damage, items -------------------------------------------------------------
 F:E256 CheckPlayerObjectHit  ; Run per object from ObjectHandlerDone. Skipped while the
-F:E256 ;                       player is invincible or already hurt. Types $38-$40 never
-F:E256 ;                       touch the player. On overlap, types $41-$45 are collected
+F:E256 ;                       player is invincible or already hurt. While event_state is
+F:E256 ;                       0, empty slots, types $38-$40 and types $46 and up are
+F:E256 ;                       skipped. On overlap, types $41-$45 are collected
 F:E256 ;                       (CollectItem); any other type sets player_hurt.
 F:E288 SetPlayerHitbox       ; Box X = player_x+8..+16, Y = player_y+8..+32 into $056D-$0570.
 F:E2AA TestObjectHit
@@ -415,7 +416,8 @@ F:DB84 ;                       Types $16 and $26 first run banked code ($A4F2 / 
 F:CBC0 SaveObjTypeAndPos     ; $056D-$056F = type, X, Y of cur_obj_slot
 F:CBD6 RestoreObjTypeAndPos  ; the reverse of SaveObjTypeAndPos
 F:CEDA DrawScrollColumn      ; When scroll_request is 1: queues to the VRAM buffer the
-F:CEDA ;                       metatile column at scroll_x of the screen two steps on,
+F:CEDA ;                       metatile column at scroll_x of the screen one entry back in
+F:CEDA ;                       screen_list (StepScreenId with screen_step 2),
 F:CEDA ;                       14 metatiles high, for both nametables' column addresses.
 F:ECA8 FindFreeAuxSlot       ; cur_aux_slot = first slot with aux_type 0, or $FF if none.
 F:EAFD ResetObjectState      ; Sets the per-slot object state arrays to their start values
@@ -2004,3 +2006,426 @@ F:DFE2 GetBgTileAtPoint_AddFineScroll
 4:A676 Obj2DVisible4_Draw
 4:A67D Obj2DVisible4_Show
 4:A68E Obj2DVisible4_HideOnce
+
+# ---- fixed bank $E000-$FFFF: jump targets (round 4) ----
+F:E000 GetBgTileAtPoint_PickScreen ; reached by JMP from $DFEE; moves screen_id for the lookup by bg_lookup_ahead / bg_lookup_back
+F:E00A GetBgTileAtPoint_StepBack
+F:E010 GetBgTileAtPoint_StepForward
+F:E016 GetBgTileAtPoint_NotAhead
+F:E023 GetBgTileAtPoint_ToTiles     ; point and scroll_x to 8-pixel units; $056C = 32 - scroll_x/8, the tile columns of the first screen still shown
+F:E067 GetBgTileAtPoint_RightScreen ; point is in the second visible screen (screen_id itself)
+F:E07E GetBgTileAtPoint_CurScreen
+F:E081 GetBgTileAtPoint_ColumnInScreen
+F:E088 GetBgTileAtPoint_AddColumn
+F:E0D5 GetBgTileAtPoint_UndoBack
+F:E0DF GetBgTileAtPoint_UndoForward
+F:E0E9 GetBgTileAtPoint_RestoreNotAhead
+F:E0FA GetBgTileAtPoint_Done
+F:E10F SetAdjacentScreenTiles_Find
+F:E11A SetAdjacentScreenTiles_Found
+F:E123 SetAdjacentScreenTiles_After
+F:E124 SetAdjacentScreenTiles_Load
+F:E16A FindPlatformUnderPlayer_Loop
+F:E191 FindPlatformUnderPlayer_CheckObjRight ; player_x+8 is right of obj_x: needs obj_x+16 >= it (uses $056A as a temp)
+F:E19F FindPlatformUnderPlayer_CheckY
+F:E1BC FindPlatformUnderPlayer_SetHp77
+F:E1C2 FindPlatformUnderPlayer_Type3E
+F:E1C8 FindPlatformUnderPlayer_NotUnder
+F:E1D4 FindPlatformUnderPlayer_Next
+F:E1F3 CollectItem_AddHealth
+F:E1FA CollectItem_CheckLife
+F:E206 CollectItem_AddLife
+F:E20D CollectItem_CheckClearAll
+F:E213 CollectItem_ClearLoop
+F:E227 CollectItem_ClearNext
+F:E22D CollectItem_CheckFreeze
+F:E241 CollectItem_CheckInvincible
+F:E246 CollectItem_StartInvincible
+F:E25C CheckPlayerObjectHit_NotInvincible
+F:E262 CheckPlayerObjectHit_NotHurt
+F:E276 CheckPlayerObjectHit_CheckItemType ; type $41 and up: only $41-$45 are tested, $46 and up return
+F:E27B CheckPlayerObjectHit_CheckEmpty
+F:E281 CheckPlayerObjectHit_TestHit
+F:E2D8 TestObjectHit_Hurt
+F:E2DE TestObjectHit_NoHit
+F:E2EA CheckPlayerAuxHit_NotInvincible
+F:E2F3 CheckPlayerAuxHit_SlotUsed
+F:E2F9 CheckPlayerAuxHit_TestHit
+F:E32D SetAuxHitboxEnd_Size4
+F:E340 SetAuxHitboxEnd_Size8
+F:E353 SetAuxHitboxEnd_Size12
+F:E36F SpawnStageObjects_CheckScreen
+F:E37A SpawnStageObjects_ThisScreen
+F:E3A7 SpawnStageObjects_Return
+F:E3A8 SpawnStageObjects_ScrollBack ; scrolled_this_frame 2
+F:E3B0 SpawnStageObjects_Next
+F:E3C2 SpawnStageObjects_Spawn
+F:E3C4 SpawnStageObjects_FindSlot
+F:E3D1 SpawnStageObjects_FreeSlot
+F:E3DD SpawnStageObjects_EntryX
+F:E3E9 SpawnStageObjects_EnterRight
+F:E3EB SpawnStageObjects_SetX
+F:E42F SpawnStageObjects_Fits
+F:E431 SpawnStageObjects_Init
+F:E43F GetObjectOamOffset_Loop
+F:E44B GetObjectOamOffset_OutOfRange
+F:E44D GetObjectOamOffset_CheckLow
+F:E453 GetObjectOamOffset_AddSlot
+F:E469 UpdateObjects_Loop
+F:E4AC ObjectHandlerDone_Next
+F:E4D0 ShiftObjectWithScroll_Done
+F:E4E8 RemoveObjectIfOffscreen_CheckPos
+F:E4FF RemoveObjectIfOffscreen_Remove
+F:E524 AnimateCurObject_Animate
+F:E63D WorldMap_WaitRelease
+F:E648 WorldMap_Loop
+F:E667 WorldMap_ShiftToStage
+F:E66B WorldMap_TestCleared
+F:E66E WorldMap_WaitStartUp
+F:E6B5 WorldMap_ShowTitle
+F:E6C2 WorldMap_TitleDelay
+F:E6D4 WorldMap_CheckMove
+F:E6F4 WorldMap_NotLeft
+F:E6FE WorldMap_CursorNext
+F:E70D WorldMap_SetCursor
+F:E8AE DrawMapCursor_Draw
+F:E8FB DrawClearedMarks_Start
+F:E8FE DrawClearedMarks_Loop
+F:E906 DrawClearedMarks_Next
+F:E919 DrawClearedMarks_DrawMark
+F:E980 LoadSceneSpriteTiles_CheckScene4
+F:E98E LoadSceneSpriteTiles_CheckScene2
+F:E999 LoadSceneSpriteTiles_RestoreBank
+F:EADA RemoveAuxIfOffscreen_CheckLeft
+F:EADE RemoveAuxIfOffscreen_OffscreenX
+F:EAE1 RemoveAuxIfOffscreen_CheckY
+F:EAEB RemoveAuxIfOffscreen_CheckTop
+F:EAEF RemoveAuxIfOffscreen_Free
+F:EAFC RemoveAuxIfOffscreen_Done
+F:EAFF ResetObjectState_Loop
+F:EBA4 GetAuxOamOffset_Loop
+F:EBB3 GetAuxOamOffset_Done
+F:EBE3 AnimateObject_SetDrawPos
+F:EC00 AnimateObject_UseTimer
+F:EC03 AnimateObject_GetTile
+F:EC13 HideSpareAuxOam_SumLoop
+F:EC22 HideSpareAuxOam_Next
+F:EC27 HideSpareAuxOam_HideLoop
+F:EC98 SpawnAuxObject_Done
+F:ECAA FindFreeAuxSlot_Loop
+F:ECBA FindFreeAuxSlot_Found
+F:ECC3 UpdateAuxObjects_Loop
+F:ECDF UpdateAuxObjects_Next
+F:ED0F AuxHandlerNull ; the RTS of PrepareAuxDraw; AuxObjectHandlers entry 0 points here
+F:ED21 SetObjectXD4Once_Done
+F:ED27 RandomUpTo_SetMask
+F:ED31 RandomUpTo_MaskLoop
+F:ED3D RandomUpTo_Retry
+F:ED40 RandomUpTo_ShiftLoop
+F:ED87 MoveObjectTowardTarget_DecX
+F:ED8A MoveObjectTowardTarget_ClampX
+F:ED9B MoveObjectTowardTarget_CheckMinX
+F:EDA6 MoveObjectTowardTarget_StepY
+F:EDB4 MoveObjectTowardTarget_DecY
+F:EDB7 MoveObjectTowardTarget_ClampY
+F:EDC8 MoveObjectTowardTarget_CheckMinY
+F:EDD3 MoveObjectTowardTarget_Move
+F:EE10 SetObjectAnim_Done
+F:EEA9 InitObjectVarsOnce_Done
+F:EEE0 PlaceClearSceneObject_Done
+F:EF1C RunPaletteFade_Loop
+F:EF46 RunPaletteFade_Done
+F:EF90 WriteFadedPalette_Loop
+F:EF9F WriteFadedPalette_Copy
+F:EFA7 WriteFadedPalette_FadeOut
+F:EFBB WriteFadedPalette_OutFloor
+F:EFBD WriteFadedPalette_OutStore
+F:EFC3 WriteFadedPalette_FadeIn
+F:EFD7 WriteFadedPalette_InFloor
+F:EFD9 WriteFadedPalette_InStore
+F:EFDC WriteFadedPalette_Next
+F:F012 WriteClearSceneAttrs_Loop
+F:F048 DrawTileBlock14x8_RowLoop
+F:F059 DrawTileBlock14x8_ColLoop
+F:F0A1 ShiftAuxWithScroll_CheckBack
+F:F0AB ShiftAuxWithScroll_Done
+F:F1C7 StepAnimTimer_Done
+F:F1F4 PrepareSpriteAttrs_AttrMode
+F:F205 PrepareSpriteAttrs_SingleAttr
+F:F208 PrepareSpriteAttrs_Done
+F:F24D UnpackTileAttrs_CountCols ; Y = columns x rows (tile count), then /4 = attribute bytes
+F:F252 UnpackTileAttrs_CountRows
+F:F276 UnpackAttrBits_Loop
+F:F2B1 ShiftDrawXToRight_Loop
+F:F2C3 ShiftDrawYToBottom_Loop
+F:F2EC SetFlipSteps_CheckV
+F:F303 SetFlipSteps_CheckNone
+F:F315 SetFlipSteps_Both
+F:F35E DrawObjectGrid_RowLoop
+F:F366 DrawObjectGrid_ColLoop
+F:F373 DrawObjectGrid_Hidden
+F:F375 DrawObjectGrid_StoreY
+F:F389 DrawObjectGrid_OneAttr
+F:F395 DrawObjectGrid_StoreAttr
+F:F3F9 LoadSpritePalette_Loop
+F:F40C FlushVramBuffer_Send ; WriteFadedPalette jumps here after writing its own end byte
+F:F416 FlushVramBuffer_Wait
+F:F441 StageClearSequence_RunHandler
+F:F469 StageClearFrameDone_FadeIn
+F:F4B6 SoundStartSong_Start
+F:F4C3 SoundStartSong_ClearLoop
+F:F4E9 UpdateSoundEffects_Loop
+F:F503 StepSoundEffect_Active
+F:F51E StepSoundEffect_Started
+F:F537 StepSoundEffect_PlayStep
+F:F558 StepSoundEffect_Pitch
+F:F576 StepSoundEffect_OctaveLoop
+F:F581 StepSoundEffect_WritePeriod
+F:F595 StepSoundEffect_Done
+F:F5A3 SoundUpdate_Play
+F:F5BD SoundUpdate_Done
+F:F5F9 UpdateMusicChannel_Started
+F:F60B UpdateMusicChannel_Tick
+F:F61C UpdateMusicChannel_NextNote
+F:F63D UpdateMusicChannel_PlayNote
+F:F683 UpdateMusicChannel_Pitch
+F:F69F UpdateMusicChannel_OctaveLoop
+F:F6AA UpdateMusicChannel_WritePeriod
+F:F6CF AdvanceMusicStream_Done
+# ---- round 4: jump targets in banks 5-8, unused areas of banks 1-8 and 12 ----
+5:A107 ShakeEventActor5_Loop
+5:A13F StageHandler5_CheckIdle     ; event_state is neither 6 nor 3
+5:A14F StageHandler5_StartEvent
+5:A155 StageHandler5_Return
+5:A179 RunEvent5_Draw              ; frame from actor_x bit 2, then the $0585 fire countdown
+5:A1B8 RunEvent5_Return
+5:A1B9 RunEvent5_PlayerRight       ; player_x >= $80: aux types 5-7
+5:A1C9 RunEvent5_WalkLeft
+5:A1D6 RunEvent5_Restart
+5:A7EB Obj0FUpdate5_FirstSweep
+5:A7FB Obj0FUpdate5_Sink
+5:A80B Obj0FUpdate5_SecondSweep
+5:A81B Obj0FUpdate5_Restart
+5:A88B FireAuxSweep5_Types01
+5:A88E FireAuxSweep5_Spawn
+5:A893 FireAuxSweep5_Draw
+5:A89F FireAuxSweep5_Done
+5:A8BA DrawSweepFrame5_VFlip
+5:A8BD DrawSweepFrame5_Done
+5:A8EC InitTrail5_Loop
+5:A8F9 InitTrail5_Done
+5:A8FE ShiftTrail5_Loop
+5:A938 Obj12Update5_TargetLeft     ; latches $0726 = $30, target X 0
+5:A947 Obj12Update5_Steer
+5:AA0E SwoopAtPlayer5_Close
+5:AA2A SwoopAtPlayer5_Above        ; obj_y < player_y: moves down-left
+5:AA3E SwoopAtPlayer5_Passed
+5:AA83 ClearSceneActor5_Rise
+6:A106 ShakeEventActor6_Loop
+6:A13E StageHandler6_CheckIdle     ; event_state is neither 6 nor 3
+6:A14E StageHandler6_StartEvent
+6:A154 StageHandler6_Return
+6:A170 RunEvent6_ReadPos
+6:A182 RunEvent6_SetPos
+6:A1A8 RunEvent6_Frame0
+6:A1B8 RunEvent6_Fire
+6:A1FB RunEvent6_Return
+6:A1FC RunEvent6_Hide
+6:A2F3 RidePlatform3B_6_Ridden
+6:A320 RidePlatform3B_6_Rise
+6:A32F RidePlatform3B_6_Remove
+6:A342 RidePlatform3C_6_Ridden
+6:A35D RidePlatform3C_6_Rise
+6:A36C RidePlatform3C_6_Remove
+6:A37F RidePlatform3D_6_Ridden
+6:A39A RidePlatform3D_6_Rise
+6:A3A9 RidePlatform3D_6_Remove
+6:A3BC RidePlatform3F_6_Ridden
+6:A3D7 RidePlatform3F_6_Rise
+6:A3E6 RidePlatform3F_6_Remove
+6:A3F9 RidePlatform40_6_Ridden
+6:A414 RidePlatform40_6_Rise
+6:A423 RidePlatform40_6_Remove
+6:A43D FallingPlatform6_Draw
+6:A452 ShuttlePlatformX6_Move
+6:A467 ShuttlePlatformX6_Left
+6:A479 ShuttlePlatformX6_Right
+6:A49E CarryPlayerLeft6_Done
+6:A4B2 CarryPlayerRight6_Done
+6:A550 MoveOnPath6_Done
+6:A57D Obj14Update6_Move
+6:A5C9 ObjDropAux6_Done
+6:A5DE Obj16Update6_SetCentre
+6:A619 Obj16Update6_Fire
+6:A628 Obj16Update6_Move
+6:A654 InitObj16_6_Done
+6:A662 Obj16Move6_PatrolY
+6:A665 Obj16Move6_Draw
+6:A67E PatrolX6_BelowMax
+6:A685 PatrolX6_Turn
+6:A690 PatrolX6_Move
+6:A699 PatrolX6_Left
+6:A6A7 PatrolY6_BelowMax
+6:A6AE PatrolY6_Turn
+6:A6B6 PatrolY6_Move
+6:A6BF PatrolY6_Up
+6:A6DF Obj35Update6_Move
+6:A710 InitOrbit6_Done
+7:A116 StageHandler7_StartEvent
+7:A11C StageHandler7_Return
+7:A142 RunEventStep7_Dispatch
+7:A207 EventFireFan7_Return
+7:A208 EventFireFan7_NextStep
+7:A227 EventPause7_NextStep
+7:A235 ShakeEventActor7_Loop
+7:A272 EventStand7_Frame3
+7:A27F EventStand7_NextStep
+7:A2C5 EventFireDown7_Return
+7:A2C6 EventFireDown7_NextStep
+7:A35A RidePlatform3B_7_RemoveUnridden ; not ridden and screen_id is 1
+7:A35D RidePlatform3B_7_Ridden
+7:A398 RidePlatform3B_7_Rise
+7:A3A7 RidePlatform3B_7_Phase1
+7:A3B2 RidePlatform3B_7_Remove
+7:A3C8 RidePlatform3C_7_Ridden     ; phase 0
+7:A3D4 RidePlatform3C_7_Rise       ; phases 0 and 1
+7:A3E6 RidePlatform3C_7_ToScreen2
+7:A400 RidePlatform3C_7_Phase1
+7:A425 RidePlatform3C_7_Phase2
+7:A44A RidePlatform3C_7_Phase2Rise
+7:A459 RidePlatform3C_7_Phase3
+7:A46A RidePlatform3C_7_Phase3Rise
+7:A479 RidePlatform3C_7_Phase4
+7:A48A RidePlatform3C_7_CarryRight
+7:A496 RidePlatform3C_7_Phase5
+7:A4A1 RidePlatform3C_7_Phase5Rise ; phases 5 and 6
+7:A4B0 RidePlatform3C_7_ToScreen5
+7:A4CA RidePlatform3C_7_Phase6
+7:A4DB RidePlatform3C_7_Phase7
+7:A4EC RidePlatform3C_7_CarryLeft
+7:A4F8 RidePlatform3C_7_Phase8
+7:A512 RidePlatform3C_7_ToScreen6
+7:A52C RidePlatform3C_7_Phase9
+7:A560 CheckPlayerOnPlatform7_Done
+7:A5C1 CarryPlayerLeft7_Done
+7:A5DA CarryPlayerRight7_Done
+7:A687 ObjWalkFallTurnFast7_FallLoop
+7:A69C ObjWalkFallTurnFast7_FallDraw
+7:A6A4 ObjWalkFallTurnFast7_FallDrawFlipped
+7:A6A7 ObjWalkFallTurnFast7_OnGround
+7:A6CB ObjWalkFallTurnFast7_Turn
+7:A6D3 ObjWalkFallTurnFast7_Walk
+7:A6E1 ObjWalkFallTurnFast7_Draw
+7:A6E8 ObjWalkFallTurnFast7_WalkRight
+7:A6F1 ObjWalkFallTurnFast7_DrawFlipped
+7:A767 Obj1BUpdate7_Dive
+7:A770 Obj1BUpdate7_DiveStep
+7:A7D7 Obj1BUpdate7_CheckStepEnd
+7:A7E3 Obj1BUpdate7_Return
+7:A80F Obj1BDiveStep7_HaveTargetX
+7:A8AB FinalSceneSlot0_7_Update
+7:A8C9 FinalSceneSlot0_7_CheckWalk
+7:A8D7 FinalSceneSlot0_7_Timer28Up
+7:A8E1 FinalSceneSlot0_7_Walk
+7:A8F4 FinalSceneSlot0_7_Draw
+7:A905 FinalSceneSlot2_7_Update
+7:A92A FinalSceneSlot2_7_Move
+7:A956 FinalSceneSlot2_7_Draw
+7:A95E FinalSceneSlot2_7_Return
+7:A967 FinalSceneSlot4_7_Update
+7:A985 FinalSceneSlot4_7_Draw      ; skipped while the timer is 1
+7:A994 FinalSceneSlot4_7_Return
+7:A99D FinalSceneSlot6_7_Update
+7:A9BE FinalSceneSlot6_7_Return
+7:A9DB Obj1BDiveFrames7      data:7 ; obj_anim_timer by Obj1BUpdate7 dive step $071D 0-6
+7:AADE ClearScenePalette7          ; FadePalettes entry 6
+7:ACA6 FinalScenePalette7          ; FadePalettes entry 8 (final scene, stage_clear_id 8)
+8:A10A ShakeEventActor8_Loop
+8:A14F StageHandler8_StartEvent
+8:A155 StageHandler8_Return
+8:A166 RunEventStep8_UpdateAux
+8:A180 RunEventStep8_Dispatch
+8:A21B EventWalkToPlayer8_Right
+8:A226 EventWalkToPlayer8_SetFrame
+8:A241 EventWalkToPlayer8_CheckEdge
+8:A25A EventWalkToPlayer8_NextStep
+8:A277 EventWalkAway8_Right
+8:A282 EventWalkAway8_SetFrame
+8:A29B EventWalkAway8_CheckEdge
+8:A2AD EventWalkAway8_NextStep
+8:A2C7 EventFireRight8_CheckSide
+8:A301 EventFireRight8_Return
+8:A302 EventFireRight8_LastFrame
+8:A30F EventFireRight8_NextStep
+8:A329 EventVanish8_Frame8
+8:A336 EventVanish8_Frame9
+8:A343 EventVanish8_Hidden
+8:A355 EventVanish8_NextStep
+8:A377 EventWait8_NextStep
+8:A389 EventReappear8_Show
+8:A3A6 EventReappear8_Frame8
+8:A3B3 EventReappear8_Frame9
+8:A3C0 EventReappear8_NextStep
+8:A3DA EventFireLeft8_CheckSide
+8:A414 EventFireLeft8_Return
+8:A415 EventFireLeft8_LastFrame
+8:A422 EventFireLeft8_NextStep
+8:A4EB SinkPlatform3B_8_Draw
+8:A52C SinkPlatform3C_8_Draw
+8:A56D SinkPlatform3D_8_Draw
+8:A82F Obj1CUpdate8_PlayerRight
+8:A834 Obj1CUpdate8_CheckTimer
+8:A854 Obj1CUpdate8_DrawUnflipped
+8:A858 Obj1CUpdate8_Fire
+8:A88E Obj1CUpdate8_FireRight
+8:A893 Obj1CUpdate8_FireFrame
+8:A8AA Obj1CUpdate8_FireFrameUnflipped
+8:A8AD Obj1CUpdate8_FireFrameDone
+8:A8B2 Obj1CUpdate8_Restart
+8:A8B7 Obj1CUpdate8_Return
+8:A8C7 RandomObjectPos8_RandomY
+8:A8D6 RandomObjectPos8_Done
+8:A8ED Obj1EUpdate8_MoveAndFire
+8:A9B4 Obj22to25Step8_Started
+8:A9C7 Obj22to25Step8_AfterGather  ; $071D >= $50
+8:A9DD Obj22to25Step8_Restart
+8:A9E8 Obj22to25Step8_FallStep
+8:AA12 ObjFallSlide8_Return
+8:AA13 ObjFallSlide8_Slide
+8:AA60 Obj26Update8_Started
+8:AA76 Obj26Update8_Gather
+8:AA84 Obj26Update8_Follow
+8:AA97 Obj26Update8_FollowRight
+8:AA9A Obj26Update8_FollowDraw
+8:AA9E Obj26Update8_Fall
+8:AAB5 Obj26Update8_FallDraw
+8:AABE StageClearHandler8_Loop
+8:AACA StageClearHandler8_NoStart
+8:AAF6 DrawClearSceneObjects8_Visible
+8:AD14 ClearScenePalette8          ; FadePalettes entry 7
+1:BFF7 Unused1Tail           data:9 ; 9 zero bytes after ObjectList1; never read
+2:AFB8 Unused2Tail           data:3320 ; zero filler from the end of ObjectList2 up to FinalSceneBgTiles; never read
+3:AC5A Unused3Tail           data:934 ; zero filler from the end of ObjectList3 up to GameOverBgTiles; never read
+4:ACF4 Unused4Tail           data:780 ; zero filler from the end of ObjectList4 up to IntroSpriteTiles; never read
+5:B02B Unused5Tail           data:4053 ; never read: zeros up to $B100, then $B101-$BFFE equal to
+5:B02B ;                       GameOverBgTiles (bank 3) at the same addresses; last byte $FF
+6:AC1E Unused6Tail           data:1074 ; never read: zeros up to $AFFF, then 80 bytes (5 tiles) equal
+6:AC1E ;                       to the last 80 bytes of FinalSceneBgTiles (bank 2 $BFB0-$BFFF)
+7:B119 Unused7Tail           data:3383 ; never read: zeros up to $B2FF, then $B300-$BE4F equal to
+7:B119 ;                       IntroSpriteTiles (bank 4) at the same addresses
+8:B035 Unused8Tail           data:4043 ; zero filler from the end of ObjectList8 to the end of the bank; never read
+C:8B60 UnusedTiles12         data:5280 ; never copied: sprite-style tiles found nowhere else in the ROM
+C:A000 UnusedBgTiles12       data:4096 ; never copied: StageSet6BgTiles (bank 10 $A000) with 53 bytes
+C:A000 ;                       different, in the tiles at $A540, $A7C0-$A7FF and $AB20
+# ---- last jump targets ----
+2:A88E Obj04Update2_Hidden         ; obj_var_0741 is $30: stops moving and is drawn hidden
+2:A989 Obj06Update2_CheckScrollLeft ; scrolled_this_frame 2: target X +2
+3:A6CF Obj0AMove3_Left8            ; step n = obj_var_0726 (1-8) enters here to move left 9-n
+3:A6D2 Obj0AMove3_Left7
+3:A6D5 Obj0AMove3_Left6
+3:A6D8 Obj0AMove3_Left5
+3:A6DB Obj0AMove3_Left4
+3:A6DE Obj0AMove3_Left3
+3:A6E1 Obj0AMove3_Left2
+3:A6E4 Obj0AMove3_Left1
+F:DEE0 CanMoveRight_NotWalkedLeft  ; computes the same player_x+$10 as the other path
