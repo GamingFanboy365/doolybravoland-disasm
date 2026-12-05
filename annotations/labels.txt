@@ -2338,8 +2338,8 @@ F:F6CF AdvanceMusicStream_Done
 7:A99D FinalSceneSlot6_7_Update
 7:A9BE FinalSceneSlot6_7_Return
 7:A9DB Obj1BDiveFrames7      data:7 ; obj_anim_timer by Obj1BUpdate7 dive step $071D 0-6
-7:AADE ClearScenePalette7          ; FadePalettes entry 6
-7:ACA6 FinalScenePalette7          ; FadePalettes entry 8 (final scene, stage_clear_id 8)
+7:AADE ClearScenePalette7     data:32 ; FadePalettes entry 6
+7:ACA6 FinalScenePalette7     data:32 ; FadePalettes entry 8 (final scene, stage_clear_id 8)
 8:A10A ShakeEventActor8_Loop
 8:A14F StageHandler8_StartEvent
 8:A155 StageHandler8_Return
@@ -2402,7 +2402,7 @@ F:F6CF AdvanceMusicStream_Done
 8:AABE StageClearHandler8_Loop
 8:AACA StageClearHandler8_NoStart
 8:AAF6 DrawClearSceneObjects8_Visible
-8:AD14 ClearScenePalette8          ; FadePalettes entry 7
+8:AD14 ClearScenePalette8     data:32 ; FadePalettes entry 7
 1:BFF7 Unused1Tail           data:9 ; 9 zero bytes after ObjectList1; never read
 2:AFB8 Unused2Tail           data:3320 ; zero filler from the end of ObjectList2 up to FinalSceneBgTiles; never read
 3:AC5A Unused3Tail           data:934 ; zero filler from the end of ObjectList3 up to GameOverBgTiles; never read
@@ -2830,3 +2830,153 @@ F:ED6C UnreachedTargetPlayerF data:13 ; code nothing calls: target X ($05CF,x) =
 F:F914 UnusedAfterClearSceneObjY data:12 ; never read: clear_obj_index stays below 16
 F:FFEA FillerBeforeVectors   data:16 ; zero filler; never read
 F:FFFA CpuVectors            words:3 ; NMI, reset and IRQ/BRK vectors
+# ---- round 6: last unidentified ranges, banks 5-8 ----
+# Stage banks hold the data of their own animations: AnimTileSeqs, AnimFrameSeqs, AnimHeaders,
+# AnimAttrs and some SpritePalettes entries point into whichever stage bank is mapped. A tile or
+# frame sequence is indexed by obj_anim_timer (0 to header byte 3, more where code stores larger
+# timers). Frame sequences are read only for attr mode 2/3 (UnpackTileAttrs); mode-1 animations
+# still have a 1-3 byte frame entry that is never read. Mode 2/3: AnimAttrs points at one word per
+# frame number, each at tiles/4 rounded up bytes of 2-bit palettes (UnpackAttrBits reads tiles/4+1).
+5:A653 UnreachedNudgeX5      data:18 ; code nothing calls: obj_x+1, AnimateDrawCurObjectHFlip, ObjectHandlerDone; then the same with obj_x-1. No jsr/jmp/branch reaches it; ObjectHandlers5 entries 0-2, $19, $1A ($A657/$A660/$A658/$A661, bank 1/7 handler addresses) land inside its instructions
+5:A69D UnreachedAlternatePlatform5 data:105 ; code nothing calls: GetObjectOamOffset, ShiftObjectWithScroll; alternates two 16-frame phases (obj_vars_ready counts, obj_anim_started = phase); in the second it stores 4 in unused_0569 and, if platform_under_player is 3, clears it and moves the player down 2
+5:A706 UnreachedVanishPlatform5 data:67 ; code nothing calls: SetCurObjAnim58; once platform_under_player is 4, waits 5 frames (obj_vars_ready) and then clears obj_type, X, Y. Jumps into UnreachedAlternatePlatform5 at $A6D1 to draw
+5:A749 UnreachedRisePlatform5 data:75 ; code nothing calls: SetCurObjAnim58; once platform_under_player is 5, rises 4 px a frame (the player too while it is still 5); obj_type = 0 below Y $10
+5:A794 UnreachedSinkPlatform5 data:60 ; code nothing calls: SetCurObjAnim58; while platform_under_player is not 6 it sinks 2 px a frame and is removed at Y $E0; while it is 6 it rises 2 if slot 0's obj_vars_ready is set (absolute, not ,X). FindPlatformUnderPlayer stores types $38-$40, never 3-6
+5:AAB0 Anim19Tiles5          data:8 ; AnimTileSeqs $19 (Obj10Update5), timer 0-7
+5:AAB8 Anim1ATiles5          data:9 ; AnimTileSeqs $1A, timer 0-7 and 8 (SwoopAtPlayer5 stores 9; AnimateObject counts down first)
+5:AAC1 Anim1Band1CTiles5     data:2 ; AnimTileSeqs $1B and $1C, one entry each (timer start 0)
+5:AAC3 Anim1DTiles5          data:11 ; AnimTileSeqs $1D: timer 0-5, and 6-10 from SweepFrames5 (7-11) via DrawSweepFrame5
+5:AAFB Anim4ETiles5          data:3 ; AnimTileSeqs $4E (ClearSceneActor5), timer 0-2
+5:AAFE SpritePalette6_5      data:12 ; SpritePalettes entry 6 (animations $19, $1A)
+5:AB0A SpritePalette7_5      data:12 ; SpritePalettes entry 7 (animation $1D)
+5:AB16 Anim19to1CFrames5     data:4 ; AnimFrameSeqs $19-$1C, one byte each; never read (attr mode 1)
+5:AB1A Anim1DFrames5         data:11 ; AnimFrameSeqs $1D: frame number by timer 0-10 (frames 0-5)
+5:AB25 Anim4EFrames5         data:3 ; AnimFrameSeqs $4E; never read (attr mode 1)
+5:AB28 Anim19to4EHeaders5    data:30 ; AnimHeaders $19, $1A, $1B, $1C, $1D, $4E: 5 bytes each
+5:AB46 Anim19to1CAttrs5      data:4 ; AnimAttrs $19-$1C: one attribute byte each (mode 1)
+5:AB4A Anim1DAttrPtrs5       words:6 ; AnimAttrs $1D: by frame number 0-5
+5:AB56 Anim1DAttrs5          data:24 ; 6 frames x 4 bytes (16 tiles); the last frame's extra read is Anim4EAttr5
+5:AB6E Anim4EAttr5           data:1 ; AnimAttrs $4E (mode 1)
+5:AC13 Anim3DTiles5          data:2 ; AnimTileSeqs $3D (event actor; actor_frame 0-1)
+5:AC15 Anim3ETiles5          data:1 ; AnimTileSeqs $3E (aux animation of RunEvent5)
+5:AC16 Anim3DFrames5         data:2 ; AnimFrameSeqs $3D: frame by actor_frame 0-1
+5:AC18 Anim3EFrames5         data:1 ; AnimFrameSeqs $3E; never read (attr mode 1)
+5:AC19 Anim3Dand3EHeaders5   data:10 ; AnimHeaders $3D and $3E
+5:AC23 Anim3DAttrPtrs5       words:1 ; AnimAttrs $3D: frame 0
+5:AC25 Anim3DAttrs5          data:1 ; 4 tiles; the extra byte read is Anim3EAttr5
+5:AC26 Anim3EAttr5           data:1 ; AnimAttrs $3E (mode 1)
+5:AED9 ListFiller5           data:1 ; $00 after DeadlyTiles5's 0 terminator, before ObjectList5; never read
+6:A2C9 UnreachedNextPhase6   data:9 ; code nothing calls except the unreached $A31A: obj_phase+1, obj_phase_timer = 0, RTS (= NextPhase1)
+6:A31A UnreachedNextPhaseDone6 data:6 ; code nothing reaches: jsr $A2C9, jmp ObjectHandlerDone. It follows the JMP at $A317; no branch or table entry points at it
+6:A75B Anim1ETiles6          data:18 ; AnimTileSeqs $1E (header: timer start 16); never read, no bank 6 code selects animation $1E
+6:A76D Anim1FTiles6          data:1 ; AnimTileSeqs $1F; never read (animation $1F not selected in bank 6)
+6:A76E Anim20Tiles6          data:12 ; AnimTileSeqs $20 (Obj14/Obj15Update6), timer 0-11
+6:A77A Anim21Tiles6          data:1 ; AnimTileSeqs $21 (aux animation, Obj16Update6)
+6:A77B Anim22Tiles6          data:10 ; AnimTileSeqs $22 (Obj13Update6): timer 0-8, and 9 (jumper_air_frame $0A)
+6:A785 Anim23Tiles6          data:8 ; AnimTileSeqs $23 (Obj16), timer 0-7
+6:A78D Anim24and25Tiles6     data:2 ; AnimTileSeqs $24 and $25, one entry each
+6:A78F Anim4FTiles6          data:2 ; AnimTileSeqs $4F (ClearSceneActor6), timer 0-1
+6:A791 SpritePalette8_6      data:12 ; SpritePalettes entry 8: only animations $1E/$1F name it; never read
+6:A79D SpritePalette9_6      data:12 ; SpritePalettes entry 9 (animations $20-$22)
+6:A7A9 SpritePalette10_6     data:12 ; SpritePalettes entry 10 (animations $23-$25)
+6:A7B5 Anim1EFrames6         data:18 ; AnimFrameSeqs $1E; never read
+6:A7C7 Anim1Fto22Frames6     data:4 ; AnimFrameSeqs $1F-$22, one byte each; never read (attr mode 1 / unused)
+6:A7CB Anim23Frames6         data:8 ; AnimFrameSeqs $23: frame by timer 0-7 (all frame 0)
+6:A7D3 Anim24to4FFrames6     data:4 ; AnimFrameSeqs $24, $25 (one byte each), $4F (two); never read (attr mode 1)
+6:A7D7 Anim1Eand1FHeaders6   data:10 ; AnimHeaders $1E and $1F; never read
+6:A7E1 Anim20to4FHeaders6    data:35 ; AnimHeaders $20-$25 and $4F, 5 bytes each
+6:A804 Anim1EAttrPtrs6       words:3 ; AnimAttrs $1E: frames 0-2; never read
+6:A80A Anim1EAttrs6          data:9 ; 3 frames x 3 bytes (12 tiles); never read
+6:A813 Anim1FAttr6           data:1 ; AnimAttrs $1F; never read
+6:A814 Anim20to22Attrs6      data:3 ; AnimAttrs $20-$22, one attribute byte each (mode 1)
+6:A817 Anim23AttrPtrs6       words:1 ; AnimAttrs $23 (mode 2): frame 0
+6:A819 Anim23Attrs6          data:5 ; 20 tiles; the extra byte read is the first of Anim24to4FAttrs6
+6:A81E Anim24to4FAttrs6      data:3 ; AnimAttrs $24, $25, $4F, one byte each (mode 1)
+6:A8C5 Anim41Tiles6          data:2 ; AnimTileSeqs $41 (event actor; actor_frame 0-1)
+6:A8C7 Anim42Tiles6          data:1 ; AnimTileSeqs $42 (aux animation of the bank 6 event)
+6:A8C8 Anim41Frames6         data:2 ; AnimFrameSeqs $41: frame by actor_frame 0-1
+6:A8CA Anim42Frames6         data:1 ; AnimFrameSeqs $42; never read (attr mode 1)
+6:A8CB Anim41and42Headers6   data:10 ; AnimHeaders $41 and $42
+6:A8D5 Anim41AttrPtrs6       words:2 ; AnimAttrs $41: frames 0-1
+6:A8D9 Anim41Attrs6          data:10 ; 2 frames x 5 bytes (20 tiles); the extra read is Anim42Attr6
+6:A8E3 Anim42Attr6           data:1 ; AnimAttrs $42 (mode 1)
+7:A9BF Anim26Tiles7          data:12 ; AnimTileSeqs $26 (Obj17Update7), timer 0-11
+7:A9CB Anim27Tiles7          data:8 ; AnimTileSeqs $27 (Obj1AUpdate7), timer 0-7
+7:A9D3 Anim28Tiles7          data:8 ; AnimTileSeqs $28 (Obj1BUpdate7): timer 0-5, and 5-7 from Obj1BDiveFrames7 (6-8)
+7:A9E2 DiveFramesSpare7      data:1 ; byte after Obj1BDiveFrames7; never read (the dive step wraps at 7) and no animation points at it
+7:A9E3 Anim29Tiles7          data:12 ; AnimTileSeqs $29 (Obj18Update7), timer 0-11
+7:A9EF Anim2ATiles7          data:12 ; AnimTileSeqs $2A (Obj19Update7), timer 0-11
+7:A9FB Anim2BTiles7          data:1 ; AnimTileSeqs $2B (aux animation of Obj1BUpdate7)
+7:A9FC Anim50Tiles7          data:3 ; AnimTileSeqs $50 (DrawClearSceneObject7), timer 0-2
+7:A9FF SpritePalette11_7     data:12 ; SpritePalettes entry 11 (animations $26, $27, $29, $2A)
+7:AA0B SpritePalette12_7     data:12 ; SpritePalettes entry 12 (animations $28, $2B)
+7:AA17 Anim26and27Frames7    data:2 ; AnimFrameSeqs $26, $27; never read (attr mode 1)
+7:AA19 Anim28Frames7         data:8 ; AnimFrameSeqs $28: frame by timer 0-7 (all frame 0)
+7:AA21 AnimFramesFiller7     data:4 ; zeros no animation points at; never read
+7:AA25 Anim29to50Frames7     data:6 ; AnimFrameSeqs $29, $2A, $2B (one byte each), $50 (three); never read (attr mode 1)
+7:AA2B Anim26to50Headers7    data:35 ; AnimHeaders $26-$2B and $50, 5 bytes each
+7:AA4E Anim26and27Attrs7     data:2 ; AnimAttrs $26, $27 (mode 1)
+7:AA50 Anim28AttrPtrs7       words:1 ; AnimAttrs $28 (mode 2): frame 0
+7:AA52 Anim28Attrs7          data:4 ; 15 tiles
+7:AA56 Anim29to50Attrs7      data:4 ; AnimAttrs $29, $2A, $2B, $50 (mode 1)
+7:AAFE Anim54Tiles7          data:72 ; AnimTileSeqs $54 (FinalSceneSlot0_7), timer 0-$47
+7:AB46 Anim55Tiles7          data:1 ; AnimTileSeqs $55 (FinalSceneSlot2_7)
+7:AB47 Anim56Tiles7          data:72 ; AnimTileSeqs $56 (FinalSceneSlot4_7), timer 0-$47
+7:AB8F Anim57Tiles7          data:1 ; AnimTileSeqs $57 (FinalSceneSlot6_7)
+7:AB90 Anim54and55Frames7    data:2 ; AnimFrameSeqs $54, $55; never read (attr mode 1)
+7:AB92 Anim56Frames7         data:72 ; AnimFrameSeqs $56: frame 0-7 by timer 0-$47
+7:ABDA Anim57Frames7         data:1 ; AnimFrameSeqs $57; never read (attr mode 1)
+7:ABDB Anim54to57Headers7    data:20 ; AnimHeaders $54-$57
+7:ABEF Anim54and55Attrs7     data:2 ; AnimAttrs $54, $55 (mode 1)
+7:ABF1 Anim56AttrPtrs7       words:8 ; AnimAttrs $56: frames 0-7
+7:AC01 Anim56Attrs7          data:32 ; 8 frames x 4 bytes (15 tiles)
+7:AC21 Anim57Attr7           data:1 ; AnimAttrs $57 (mode 1)
+7:ACC6 Anim43Tiles7          data:5 ; AnimTileSeqs $43 (event actor; actor_frame 0-4)
+7:ACCB Anim44Tiles7          data:1 ; AnimTileSeqs $44; never read (the bank 7 event fires aux animation $5B, nothing selects $44)
+7:ACCC Anim43Frames7         data:5 ; AnimFrameSeqs $43: frame by actor_frame 0-4
+7:ACD1 Anim44Frames7         data:1 ; AnimFrameSeqs $44; never read
+7:ACD2 Anim43Header7         data:5 ; AnimHeaders $43
+7:ACD7 Anim44Header7         data:5 ; AnimHeaders $44; never read
+7:ACDC Anim43AttrPtrs7       words:5 ; AnimAttrs $43: frames 0-4
+7:ACE6 Anim43Attrs7          data:15 ; 5 frames x 3 bytes (9 tiles)
+7:ACF5 Anim44Attr7           data:1 ; AnimAttrs $44; never read
+8:A498 UnreachedStepPhaseTimer8 data:7 ; code nothing calls: = StepPhaseTimer1 (obj_phase_timer+1, returned in A)
+8:A49F UnreachedNextPhase8   data:9 ; code nothing calls: = NextPhase1 (obj_phase+1, obj_phase_timer = 0)
+8:A4A8 UnreachedRemovePlatform8 data:11 ; code nothing reaches: = RemovePlatform1 (obj_x = $F8, RemoveObject, ObjectHandlerDone)
+8:A661 UnreachedNudgeX8      data:18 ; code nothing calls: = UnreachedNudgeX5. ObjectHandlers8 entries $1A/$1B point at $A661/$A66A (bank 7's Obj1AHandler7/Obj1BHandler7 addresses), but bank 8 never spawns or stores those types
+8:A6AB UnreachedAlternatePlatform8 data:105 ; code nothing calls: = UnreachedAlternatePlatform5
+8:A714 UnreachedVanishPlatform8 data:67 ; code nothing calls: = UnreachedVanishPlatform5 (jumps to $A6DF)
+8:A757 UnreachedRisePlatform8 data:75 ; code nothing calls: = UnreachedRisePlatform5
+8:A7A2 UnreachedSinkPlatform8 data:60 ; code nothing calls: = UnreachedSinkPlatform5
+8:AB54 Anim2CTiles8          data:14 ; AnimTileSeqs $2C: timer 0-11, and 12-13 (Obj21Update8: air frame $0D, ThrowStepFrames 13/14)
+8:AB62 Anim2DTiles8          data:1 ; AnimTileSeqs $2D (jumper_aux_anim of Obj21Update8)
+8:AB63 Anim2ETiles8          data:6 ; AnimTileSeqs $2E (Obj1FUpdate8), timer 0-5
+8:AB69 AnimTilesSpare8       data:1 ; no animation points at it; never read
+8:AB6A Anim31Tiles8          data:12 ; AnimTileSeqs $31 (Obj1EUpdate8), timer 0-11
+8:AB76 Anim32Tiles8          data:1 ; AnimTileSeqs $32 (aux animation of Obj1EUpdate8)
+8:AB77 Anim2FTiles8          data:10 ; AnimTileSeqs $2F (Obj1CUpdate8): timer 0-8, and 9 (it stores timer $0A)
+8:AB81 Anim30Tiles8          data:1 ; AnimTileSeqs $30 (aux animation of Obj1CUpdate8)
+8:AB82 Anim36Tiles8          data:24 ; AnimTileSeqs $36 (Obj26Update8), timer 0-$17
+8:AB9A Anim37Tiles8          data:1 ; AnimTileSeqs $37 (Obj22-Obj25Update8)
+8:AB9B Anim33to39Tiles8      data:1 ; AnimTileSeqs $33, $34, $35 and $39 all point here; never read (nothing selects them in bank 8)
+8:AB9C Anim47Tiles8          data:10 ; AnimTileSeqs $47 (event actor; actor_frame 0-9)
+8:ABA6 Anim48Tiles8          data:1 ; AnimTileSeqs $48 (aux animation of the bank 8 event)
+8:ABA7 Anim51to53Tiles8      data:3 ; AnimTileSeqs $51, $52, $53 (ClearSceneSlot0-2_8), one entry each
+8:ABAA SpritePalette13_8     data:12 ; SpritePalettes entry 13 (animations $2C-$37)
+8:ABB6 Anim2Cto32Frames8     data:7 ; AnimFrameSeqs $2C-$32, one byte each; never read (attr mode 1)
+8:ABBD Anim36Frames8         data:24 ; AnimFrameSeqs $36: frame 0-1 by timer 0-$17
+8:ABD5 Anim37to35Frames8     data:5 ; AnimFrameSeqs $37, $39, $33, $34, $35, one byte each; never read
+8:ABDA Anim47Frames8         data:10 ; AnimFrameSeqs $47: frame 0-7 by actor_frame 0-9
+8:ABE4 Anim48to53Frames8     data:4 ; AnimFrameSeqs $48, $51, $52, $53; never read (attr mode 1)
+8:ABE8 Anim2Cto37Headers8    data:45 ; AnimHeaders $2C-$32, $36, $37, 5 bytes each
+8:AC15 Anim33to39Header8     data:1 ; AnimHeaders $33-$35 and $39 point here (the next bytes are Anim47's header); never read
+8:AC16 Anim47to53Headers8    data:25 ; AnimHeaders $47, $48, $51, $52, $53
+8:AC2F Anim2Cto32Attrs8      data:7 ; AnimAttrs $2C-$32, one byte each (mode 1)
+8:AC36 Anim33to35Attrs8      data:16 ; AnimAttrs $33 ($AC36), $34 ($AC39), $35 ($AC45) point into it; never read
+8:AC46 Anim36AttrPtrs8       words:2 ; AnimAttrs $36 (mode 2): frames 0-1
+8:AC4A Anim36Attrs8          data:8 ; 2 frames x 4 bytes read (12 tiles: 3 bytes used, UnpackAttrBits reads 4)
+8:AC52 Anim37Attr8           data:1 ; AnimAttrs $37 (mode 1)
+8:AC53 Anim39Attr8           data:1 ; AnimAttrs $39; never read
+8:AC54 Anim47AttrPtrs8       words:8 ; AnimAttrs $47: frames 0-7
+8:AC64 Anim47Attrs8          data:40 ; 8 frames x 5 bytes (20 tiles); the extra read is Anim48to53Attrs8
+8:AC8C Anim48to53Attrs8      data:4 ; AnimAttrs $48, $51, $52, $53 (mode 1)

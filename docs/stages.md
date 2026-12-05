@@ -155,6 +155,19 @@ How each bank's event runs:
 Banks 4-7 load the wait count for `StageClearWait` into X, but the routine
 counts with Y, so their wait is whatever Y holds at the time.
 
+Each stage bank also holds the data for the animations its code uses:
+tile and frame sequences, 5-byte headers, attribute lists and sprite
+palettes. The fixed bank's tables (`AnimTileSeqs`, `AnimFrameSeqs`,
+`AnimHeaders`, `AnimAttrs`, `SpritePalettes`) point into whichever stage
+bank is mapped, so an entry is only valid in the bank that uses it. Entries
+for animations a bank never selects are labelled as unused.
+
+Some code in the stage banks and the fixed bank is never reached: it sits
+after an `rts` or `jmp` and nothing calls, jumps to or points at it. It is
+labelled `Unreached...` and left as bytes. Banks 5 and 8 both hold four
+platform routines of this kind, which test `platform_under_player` for
+values 3-6 that are never stored.
+
 Two object defeats run code in the stage bank (`ObjectDefeated`): type `$16`
 in bank 6 turns into a ride platform of type `$3F`, and type `$26` in bank 8
 spawns a type `$3B` platform.
