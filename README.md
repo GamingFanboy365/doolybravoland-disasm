@@ -81,7 +81,7 @@ reach everything that ran. The list only holds addresses.
 | Measure | Done | Total | % |
 |---|---:|---:|---:|
 | Subroutines (JSR targets) named | 375 | 375 | 100.0% |
-| Code labels named | 564 | 1539 | 36.6% |
+| Code labels named | 1138 | 1539 | 73.9% |
 | Data labels named | 283 | 423 | 66.9% |
 | RAM addresses named | 298 | 361 | 82.5% |
 | Data blocks/tables described | 355 | - | - |
