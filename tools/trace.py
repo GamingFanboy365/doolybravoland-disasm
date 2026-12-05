@@ -4,7 +4,9 @@
 Usage: trace.py ROM [--frames N] [--input SCRIPT] [--out FILE] [--entries FILE]
 
 The model is just enough for this game: an official-opcode 6502, 2 KiB of
-RAM, the $8000 bank register with the last bank fixed at $C000, a PPU stub
+RAM, the game's bank register (any write to $8000-$FFFF selects the bank at
+$8000, the last bank is fixed at $C000) or an MMC1 when the header says
+mapper 1 (for ROMs made by tools/mmc1.py), a PPU stub
 that keeps VRAM/OAM writes harmless and raises vblank and NMI once per frame,
 and one controller fed from an input script. There is no rendering and no
 sound; timing is per instruction, not per cycle.
@@ -48,8 +50,13 @@ class Machine:
         self.nbanks = rom[4]
         self.prg = rom[16:16 + self.nbanks * 0x4000]
         self.fixed = self.nbanks - 1
+        self.mapper = (rom[6] >> 4) | (rom[7] & 0xF0)
         self.ram = bytearray(0x800)
-        self.bank = 0
+        self.bank = 0              # bank at $8000-$BFFF
+        self.hi_bank = self.fixed  # bank at $C000-$FFFF
+        self.mmc1_shift = self.mmc1_count = 0
+        self.mmc1_control = 0x0C   # MMC1 power-on: last bank fixed at $C000
+        self.mmc1_prg = 0
         self.a = self.x = self.y = 0
         self.s = 0xFD
         self.c = self.z = self.i = self.d = self.v = self.n = 0
@@ -70,7 +77,7 @@ class Machine:
     # ---- memory ----------------------------------------------------------
     def cur_bank(self, addr):
         if addr >= 0xC000:
-            return self.fixed
+            return self.hi_bank
         if addr >= 0x8000:
             return self.bank
         return None
@@ -79,7 +86,7 @@ class Machine:
         if addr < 0x2000:
             return self.ram[addr & 0x7FF]
         if addr >= 0xC000:
-            return self.prg[self.fixed * 0x4000 + addr - 0xC000]
+            return self.prg[self.hi_bank * 0x4000 + addr - 0xC000]
         if addr >= 0x8000:
             return self.prg[self.bank * 0x4000 + addr - 0x8000]
         if addr < 0x4000:
@@ -101,8 +108,11 @@ class Machine:
         if addr < 0x2000:
             self.ram[addr & 0x7FF] = v
         elif addr >= 0x8000:
-            self.bank = v % self.nbanks
-            self.bank_writes.add(v)
+            if self.mapper == 1:
+                self.mmc1_write(addr, v)
+            else:
+                self.bank = v % self.nbanks
+                self.bank_writes.add(v)
         elif addr < 0x4000:
             reg = addr & 7
             if reg == 0:
@@ -113,6 +123,31 @@ class Machine:
             self.joy_strobe = v & 1
             if self.joy_strobe:
                 self.joy_shift = self.joy_state
+
+    def mmc1_write(self, addr, v):
+        if v & 0x80:
+            self.mmc1_shift = self.mmc1_count = 0
+            self.mmc1_control |= 0x0C
+        else:
+            self.mmc1_shift |= (v & 1) << self.mmc1_count
+            self.mmc1_count += 1
+            if self.mmc1_count < 5:
+                return
+            reg = (addr >> 13) & 3
+            if reg == 0:
+                self.mmc1_control = self.mmc1_shift
+            elif reg == 3:
+                self.mmc1_prg = self.mmc1_shift & 0x0F
+                self.bank_writes.add(self.mmc1_prg)
+            self.mmc1_shift = self.mmc1_count = 0
+        mode = (self.mmc1_control >> 2) & 3
+        if mode < 2:
+            self.bank = (self.mmc1_prg & 0x0E) % self.nbanks
+            self.hi_bank = self.bank + 1
+        elif mode == 2:
+            self.bank, self.hi_bank = 0, self.mmc1_prg % self.nbanks
+        else:
+            self.bank, self.hi_bank = self.mmc1_prg % self.nbanks, self.fixed
 
     def read16(self, addr):
         return self.read(addr) | self.read((addr + 1) & 0xFFFF) << 8

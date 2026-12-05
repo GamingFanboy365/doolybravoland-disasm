@@ -31,6 +31,17 @@ The annotations are made for the dump with SHA-1
 `e3cac40c96e0496db13ff3460bb4ea4dad463116`. Other dumps still build and
 round-trip, but the names may not fit them.
 
+## MMC1 version
+
+```bash
+make mmc1
+```
+
+writes `build/dooly_mmc1.nes`, a copy of your ROM changed to run on an MMC1
+board (iNES mapper 1). It accepts only the dump above and checks the result
+against a known SHA-1 (`cd7184d03146df8dbffc47df49e6c72499849606`). See
+`docs/mmc1.md` for what it changes.
+
 ## Testing without the game
 
 ```bash
@@ -50,11 +61,12 @@ needs the game.
 | `tools/build.py` | Runs the disassembler, assembles, links and compares |
 | `tools/selftest.py` | ROM-free round-trip test |
 | `tools/trace.py` | Runs the ROM in a minimal NES model and records which code executes, to find code behind jump tables |
+| `tools/mmc1.py` | Converts the ROM to an MMC1 board |
 | `tools/progress.py` | Measures how much is named and updates the table below |
 | `annotations/labels.txt` | Names, kinds and comments for ROM addresses |
 | `annotations/ram.txt` | Names for RAM addresses |
 | `annotations/entries.txt` | Code entry points seen executing that static tracing cannot reach |
-| `docs/` | Notes on the cartridge (`hardware.md`), stages and banks (`stages.md`), tile data (`graphics.md`) and the sound driver (`sound.md`) |
+| `docs/` | Notes on the cartridge (`hardware.md`), stages and banks (`stages.md`), tile data (`graphics.md`), the sound driver (`sound.md`) and the MMC1 version (`mmc1.md`) |
 
 Labels the tools generate themselves are named by address: `sub_XXXX` for
 subroutines, `loc_XXXX` for other code, `dat_XXXX` for data, with the bank
@@ -97,7 +109,6 @@ Measured by `tools/progress.py`; do not edit by hand.
   at `$E49A`, `$ECFA` and `$EF00`.
 - The per-slot object arrays at `$0701-$0778` have generic names, because
   each object type uses them differently; name them per type where it helps.
-- Converter to an MMC1 board (planned, after the code is better understood).
 
 ## Licence
 

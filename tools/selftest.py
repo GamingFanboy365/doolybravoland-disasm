@@ -7,6 +7,12 @@ hand-made code patterns, then checks that disassembling and reassembling each
 one reproduces it exactly. Runs once with no annotations and once with the
 project's annotations, so annotation handling is exercised too.
 
+Also checks the MMC1 converter (tools/mmc1.py) on a synthetic ROM: every
+patched bank switch, run in tools/trace.py's MMC1 model, must select the
+right bank and leave A, X, Y, the flags and the stack as a plain `sta`
+would, and the new reset code must set up the MMC1 and reach the game's
+Reset.
+
 Usage: selftest.py [--count N] [--seed S]
 """
 
@@ -20,6 +26,8 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(HERE, "tools"))
 
 import build  # noqa: E402
+import mmc1  # noqa: E402
+import trace  # noqa: E402
 
 
 def make_rom(rng, nbanks=16):
@@ -49,6 +57,45 @@ def make_rom(rng, nbanks=16):
     return header + bytes(prg)
 
 
+def check_mmc1(rng):
+    try:
+        _check_mmc1(rng)
+    except RuntimeError as e:
+        raise SystemExit(f"mmc1: converted code crashed in the model: {e}")
+
+
+def _check_mmc1(rng):
+    rom = bytearray(make_rom(rng, 16))
+    base = 16 + 15 * 0x4000 - 0xC000
+    for a in mmc1.BANK_WRITES:
+        rom[base + a:base + a + 3] = mmc1.STA_8000
+    start, end = mmc1.FREE_AREAS[0]
+    rom[base + start:base + end + 1] = bytes(end + 1 - start)
+    rom[base + 0xFFFC:base + 0xFFFE] = bytes([0x01, 0xC0])
+    out = mmc1.convert(bytes(rom), check_sha1=False)
+
+    m = trace.Machine(out)
+    for _ in range(40):
+        if m.pc == mmc1.GAME_RESET:
+            break
+        m.step()
+    if m.pc != mmc1.GAME_RESET or m.mmc1_control != 0x0E:
+        raise SystemExit("mmc1: reset code did not set up the MMC1")
+    for site in mmc1.BANK_WRITES:
+        bank = rng.randrange(15)
+        m.pc, m.a, m.x, m.y = site, bank, rng.randrange(256), rng.randrange(256)
+        m.set_flags(rng.randrange(256))
+        before = (m.a, m.x, m.y, m.flags(), m.s)
+        for _ in range(60):
+            m.step()
+            if m.pc == site + 3:
+                break
+        after = (m.a, m.x, m.y, m.flags(), m.s)
+        if m.pc != site + 3 or m.bank != bank or after != before:
+            raise SystemExit(f"mmc1: bank switch at ${site:04X} misbehaved")
+    print("mmc1 converter: OK")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--count", type=int, default=8)
@@ -68,6 +115,7 @@ def main():
                     continue
                 build.build(path, os.path.join(tmp, f"b{i}"), *ann, quiet=True)
             print(f"synthetic ROM {i} ({nbanks} banks): OK")
+    check_mmc1(rng)
     print("selftest passed")
 
 
