@@ -183,3 +183,6 @@ C0   fade_floor_color      ; colour used for faded entries below 0 (palette byte
 07DC ending_line           ; EndingSequence: next line of EndingTextLines
 07DD ending_ppu_hi         ; nametable address of the next ending text row
 07DE ending_ppu_lo
+# ---- per-stage code, banks 5 and 6 ----
+0620 saved_obj_x       6   ; SaveObjectPos stores obj_x here; bank 5 keeps a trail of positions in $0620-$0625
+0629 saved_obj_y       6   ; SaveObjectPos stores obj_y here; bank 5 trail $0629-$062E; bank 6 path centre
