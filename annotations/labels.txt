@@ -1384,7 +1384,7 @@ F:E7A3 StageTitle2           data:50
 F:E7D5 StageTitle3           data:50
 F:E807 StageTitle4           data:42
 F:E831 StageTitle6           data:34
-F:E853 StageTitle7           data:49 ; its $FF end byte ($E884) keeps its own label: DrawClearedMarks reads it as MapCursorX-1
+F:E853 StageTitle7           data:49 ; the $FF end byte has its own label, StageTitle7End
 F:F6FA MusicVolume0          data:5 ; MusicVolumeTables entry 0 (pulse 1), by instrument; 5 bytes up to the next table
 F:F6FF MusicSweep0           data:5 ; MusicSweepTables entry 0
 F:F704 MusicVolume1          data:5 ; pulse 2
@@ -2429,3 +2429,132 @@ C:A000 ;                       different, in the tiles at $A540, $A7C0-$A7FF and
 3:A6E1 Obj0AMove3_Left2
 3:A6E4 Obj0AMove3_Left1
 F:DEE0 CanMoveRight_NotWalkedLeft  ; computes the same player_x+$10 as the other path
+# ---- ending text lines (targets of EndingTextLines) ----
+1:A95C EndingLine001
+1:A95E EndingLine002
+1:A960 EndingLine003
+1:A962 EndingLine004
+1:A977 EndingLine005
+1:A979 EndingLine006
+1:A97B EndingLine007
+1:A97D EndingLine008
+1:A986 EndingLine009
+1:A988 EndingLine010
+1:A98A EndingLine011
+1:A98C EndingLine012
+1:A99D EndingLine013
+1:A99F EndingLine014
+1:A9A1 EndingLine015
+1:A9A3 EndingLine016
+1:A9AE EndingLine017
+1:A9B0 EndingLine018
+1:A9B2 EndingLine019
+1:A9B4 EndingLine020
+1:A9C5 EndingLine021
+1:A9DA EndingLine022
+1:A9DC EndingLine023
+1:A9DE EndingLine024
+1:A9E0 EndingLine025
+1:A9F1 EndingLine026
+1:A9F3 EndingLine027
+1:A9F5 EndingLine028
+1:A9F7 EndingLine029
+1:AA0A EndingLine030
+1:AA1D EndingLine031
+1:AA30 EndingLine032
+1:AA44 EndingLine033
+1:AA59 EndingLine034
+1:AA76 EndingLine035
+1:AA78 EndingLine036
+1:AA7A EndingLine037
+1:AA83 EndingLine038
+1:AAA0 EndingLine039
+1:AAA2 EndingLine040
+1:AAA4 EndingLine041
+1:AAB7 EndingLine042
+1:AAD4 EndingLine043
+1:AAD6 EndingLine044
+1:AAD8 EndingLine045
+1:AAEA EndingLine046
+1:AB07 EndingLine047
+1:AB09 EndingLine048
+1:AB0B EndingLine049
+1:AB1F EndingLine050
+1:AB34 EndingLine051
+1:AB49 EndingLine052
+1:AB5F EndingLine053
+1:AB73 EndingLine054
+1:AB89 EndingLine055
+1:AB9B EndingLine056
+1:ABAF EndingLine057
+1:ABC3 EndingLine058
+1:ABD7 EndingLine059
+1:ABEB EndingLine060
+1:AC08 EndingLine061
+1:AC25 EndingLine062
+1:AC42 EndingLine063
+1:AC58 EndingLine064
+1:AC75 EndingLine065
+1:AC77 EndingLine066
+1:AC79 EndingLine067
+1:AC8D EndingLine068
+1:ACAA EndingLine069
+1:ACC7 EndingLine070
+1:ACE4 EndingLine071
+1:AD01 EndingLine072
+1:AD1E EndingLine073
+1:AD3B EndingLine074
+1:AD58 EndingLine075
+1:AD75 EndingLine076
+1:AD92 EndingLine077
+1:ADAF EndingLine078
+1:ADCC EndingLine079
+1:ADE9 EndingLine080
+1:AE06 EndingLine081
+1:AE23 EndingLine082
+1:AE40 EndingLine083
+1:AE5D EndingLine084
+1:AE7A EndingLine085
+1:AE97 EndingLine086
+1:AEB4 EndingLine087
+1:AED1 EndingLine088
+1:AEEE EndingLine089
+1:AF0B EndingLine090
+1:AF28 EndingLine091
+1:AF45 EndingLine092
+1:AF62 EndingLine093
+1:AF7F EndingLine094
+1:AF9C EndingLine095
+1:AFB9 EndingLine096
+1:AFD6 EndingLine097
+1:AFF3 EndingLine098
+1:B010 EndingLine099
+1:B02D EndingLine100
+1:B04A EndingLine101
+1:B067 EndingLine102
+1:B084 EndingLine103
+1:B0A1 EndingLine104
+1:B0BE EndingLine105
+1:B0DB EndingLine106
+1:B0F8 EndingLine107
+1:B115 EndingLine108
+1:B132 EndingLine109
+# ---- player pose tile blocks (targets of PoseTileBlocks) ----
+D:80C0 PoseBlock01
+D:8180 PoseBlock02
+D:8240 PoseBlock03
+D:8300 PoseBlock04
+D:83C0 PoseBlock05
+D:8480 PoseBlock06
+D:8540 PoseBlock07
+D:8600 PoseBlock08
+D:86C0 PoseBlock09
+D:8780 PoseBlock10
+D:8840 PoseBlock11
+D:8900 PoseBlock12
+D:89C0 PoseBlock13
+D:8A80 PoseBlock14
+# ---- stage clear palettes for stage sets 0 and 1 ----
+1:BF1F ClearScenePalette1    data:32 ; FadePalettes entry 0
+2:AECA ClearScenePalette2    data:32 ; FadePalettes entry 1
+F:E884 StageTitle7End        ; StageTitle7's $FF end byte; DrawClearedMarks also reads it as MapCursorX-1 (indexed by stage+1)

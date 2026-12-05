@@ -102,9 +102,9 @@ reach everything that ran. The list only holds addresses.
 |---|---:|---:|---:|
 | Subroutines (JSR targets) named | 375 | 375 | 100.0% |
 | Code labels named | 1539 | 1539 | 100.0% |
-| Data labels named | 287 | 423 | 67.8% |
-| RAM addresses named | 357 | 361 | 98.9% |
-| Data blocks/tables described | 366 | - | - |
+| Data labels named | 423 | 423 | 100.0% |
+| RAM addresses named | 361 | 361 | 100.0% |
+| Data blocks/tables described | 368 | - | - |
 | PRG bytes traced as code | 27257 | 262144 | 10.4% |
 
 Measured by `tools/progress.py`; do not edit by hand.

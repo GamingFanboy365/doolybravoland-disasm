@@ -294,3 +294,8 @@ B9   unused_B9             ; only written (0, ResetObjectState)
 07C7 fade_in_temp          ; WriteFadedPalette: colour minus fade_in_amount, tested for below 0
 07C8 unused_07C8           ; only written (0, ResetObjectState)
 07D9 unused_07D9           ; only written: StageClearSequence 0 then 1, StageClearFrameDone 0 after the fade in
+# ---- last RAM references ----
+0304 vram_buf_data_1      ; second data byte of the first vram_buffer entry; UploadPoseTilesSecond uses it as a base to store a second 0 after its end marker ($0364)
+033B vram_buf_attr_end    ; the 0 that ends vram_buffer after QueuePrevScreenAttrs' 56 attribute bytes
+0700 reset_0700           ; only written: ResetObjectState sets $0700-$0708 to 1, one byte below obj_var_0701 (whose last slot it misses)
+070A reset_070A           ; only written: ResetObjectState sets $070A-$0712 to 1, one byte below obj_vel_y (whose last slot it misses)

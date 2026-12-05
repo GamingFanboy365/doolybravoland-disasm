@@ -28,6 +28,9 @@ def measure(an):
             if an.kind[k[0]][k[1] - rom.base(k[0])] == 1}
     data = {k for k, c in an.auto.items() if c == "dat"} - code
     named = set(an.names)
+    # A reference into a described block (e.g. `lda Table+1,x` for the high
+    # bytes of a pointer table) is written as Name+offset, so it is named.
+    named |= {k for k in data if an.block_of(*k)}
     ram_named = set()
     for r in an.ram:
         ram_named.update(range(r.addr, r.addr + r.size))
