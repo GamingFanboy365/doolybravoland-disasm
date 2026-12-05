@@ -2,6 +2,7 @@
 """Convert the user's ROM to run on an MMC1 board (iNES mapper 1).
 
 Usage: mmc1.py INPUT.nes OUTPUT.nes
+       mmc1.py --ips OUTPUT.ips     (no ROM needed)
 
 The game switches its $8000-$BFFF bank with a plain `sta $8000` (26 places,
 all in the fixed bank; see docs/hardware.md). MMC1 takes a bank number as five
@@ -27,6 +28,10 @@ $0C), which is how MMC1 boards come up and how emulators model them.
 
 Only the input with the known SHA-1 is accepted, and every patch site is
 checked before anything is written.
+
+The same changes can be written as an IPS patch (patches/dooly_mmc1.ips).
+It holds only the bytes this tool writes, all of which are given here, so
+it can be made without the ROM.
 """
 
 import argparse
@@ -53,6 +58,9 @@ SHIFT4 = 0xEAB7
 RESET_STUB = 0xE134
 GAME_RESET = 0xC001
 FREE_AREAS = [(0xEAAC, 0xEACF), (0xE134, 0xE167)]
+
+# Header flag bytes 6 and 7 of the supported dump (mapper 71).
+INPUT_FLAGS = (0x71, 0x40)
 
 
 def lo(a):
@@ -87,6 +95,44 @@ def routines():
     return [(SET_BANK, set_bank), (SHIFT4, shift4), (RESET_STUB, reset)]
 
 
+def patches(flags6, flags7):
+    """Every change, as (file offset, bytes), given the input's header bytes 6-7."""
+    base = HEADER + FIXED_BANK * 0x4000 - 0xC000
+    # Header: mapper 1. Byte 6 keeps its low nibble (mirroring, battery,
+    # trainer, four-screen); byte 7 keeps its low nibble.
+    out = [(6, bytes([0x10 | (flags6 & 0x0F), flags7 & 0x0F]))]
+    jsr = bytes([0x20, lo(SET_BANK), hi(SET_BANK)])
+    out += [(base + a, jsr) for a in BANK_WRITES]
+    out += [(base + a, code) for a, code in routines()]
+    out.append((base + 0xFFFC, bytes([lo(RESET_STUB), hi(RESET_STUB)])))
+    return sorted(out)
+
+
+def make_ips(records):
+    """An IPS file for (file offset, bytes) records."""
+    ips = bytearray(b"PATCH")
+    for off, data in records:
+        assert off < 1 << 24 and off != 0x454F46 and 0 < len(data) < 1 << 16
+        ips += off.to_bytes(3, "big") + len(data).to_bytes(2, "big") + data
+    return bytes(ips + b"EOF")
+
+
+def apply_ips(rom, ips):
+    """Apply an IPS file (plain records only, as make_ips writes them)."""
+    if ips[:5] != b"PATCH" or ips[-3:] != b"EOF":
+        raise ValueError("not an IPS file")
+    out = bytearray(rom)
+    i = 5
+    while i < len(ips) - 3:
+        off = int.from_bytes(ips[i:i + 3], "big")
+        n = int.from_bytes(ips[i + 3:i + 5], "big")
+        if n == 0:
+            raise ValueError("RLE records are not supported")
+        out[off:off + n] = ips[i + 5:i + 5 + n]
+        i += 5 + n
+    return bytes(out)
+
+
 def convert(rom, check_sha1=True):
     """Return the converted ROM. Raises ValueError if the input does not fit."""
     if check_sha1:
@@ -107,25 +153,23 @@ def convert(rom, check_sha1=True):
     if out[base + 0xFFFC:base + 0xFFFE] != bytes([lo(GAME_RESET), hi(GAME_RESET)]):
         raise ValueError("reset vector is not $C001")
 
-    jsr = bytes([0x20, lo(SET_BANK), hi(SET_BANK)])
-    for a in BANK_WRITES:
-        out[base + a:base + a + 3] = jsr
-    for a, code in routines():
-        out[base + a:base + a + len(code)] = code
-    out[base + 0xFFFC:base + 0xFFFE] = bytes([lo(RESET_STUB), hi(RESET_STUB)])
-
-    # Header: mapper 1. Byte 6 keeps its low nibble (mirroring, battery,
-    # trainer, four-screen); byte 7 keeps its low nibble.
-    out[6] = 0x10 | (out[6] & 0x0F)
-    out[7] = out[7] & 0x0F
+    for off, data in patches(out[6], out[7]):
+        out[off:off + len(data)] = data
     return bytes(out)
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("input")
-    ap.add_argument("output")
+    ap.add_argument("input", nargs="?")
+    ap.add_argument("output", nargs="?")
+    ap.add_argument("--ips", metavar="PATH", help="write the IPS patch instead (no ROM needed)")
     args = ap.parse_args()
+    if args.ips:
+        open(args.ips, "wb").write(make_ips(patches(*INPUT_FLAGS)))
+        print(f"wrote {args.ips}")
+        return
+    if not (args.input and args.output):
+        ap.error("INPUT and OUTPUT are required unless --ips is given")
     try:
         out = convert(open(args.input, "rb").read())
     except ValueError as e:

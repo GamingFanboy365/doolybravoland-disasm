@@ -42,6 +42,13 @@ board (iNES mapper 1). It accepts only the dump above and checks the result
 against a known SHA-1 (`cd7184d03146df8dbffc47df49e6c72499849606`). See
 `docs/mmc1.md` for what it changes.
 
+The same change is in `patches/dooly_mmc1.ips` for any IPS patcher. Apply it
+only to the dump with the SHA-1 above, and check the result against the
+output SHA-1. The patch holds only the bytes the converter writes (its own
+code, two header bytes and the reset vector), so it contains nothing from
+the game. `python3 tools/mmc1.py --ips FILE` makes it again without a ROM,
+and `make selftest` fails if the committed file is out of date.
+
 ## Testing without the game
 
 ```bash
@@ -61,7 +68,8 @@ needs the game.
 | `tools/build.py` | Runs the disassembler, assembles, links and compares |
 | `tools/selftest.py` | ROM-free round-trip test |
 | `tools/trace.py` | Runs the ROM in a minimal NES model and records which code executes, to find code behind jump tables |
-| `tools/mmc1.py` | Converts the ROM to an MMC1 board |
+| `tools/mmc1.py` | Converts the ROM to an MMC1 board, or writes the IPS patch |
+| `patches/dooly_mmc1.ips` | The MMC1 conversion as an IPS patch |
 | `tools/progress.py` | Measures how much is named and updates the table below |
 | `annotations/labels.txt` | Names, kinds and comments for ROM addresses |
 | `annotations/ram.txt` | Names for RAM addresses |

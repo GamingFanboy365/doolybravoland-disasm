@@ -2,6 +2,9 @@
 
 `tools/mmc1.py` (`make mmc1`) turns the user's ROM into one for an MMC1 board
 (iNES mapper 1). It changes 121 bytes and nothing else.
+`patches/dooly_mmc1.ips` holds the same changes as an IPS patch (31 records;
+289 bytes, SHA-1 `362698f958c878b21811d0e9695ecf5871df8cee`). It is made
+from the tool's constants by `mmc1.py --ips`, without the ROM.
 
 ## Why it is small
 
@@ -56,6 +59,8 @@ Where the changed bytes go:
 
 ## Checks
 
+- `make selftest` checks that the IPS patch gives the same result as the
+  converter, and that the committed patch matches the tool.
 - The tool accepts only the dump with SHA-1
   `e3cac40c96e0496db13ff3460bb4ea4dad463116`, checks that every patch site
   holds `sta $8000`, that the free space is unused and that the reset vector

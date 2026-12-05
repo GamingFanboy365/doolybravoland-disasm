@@ -73,6 +73,13 @@ def _check_mmc1(rng):
     rom[base + start:base + end + 1] = bytes(end + 1 - start)
     rom[base + 0xFFFC:base + 0xFFFE] = bytes([0x01, 0xC0])
     out = mmc1.convert(bytes(rom), check_sha1=False)
+    ips = mmc1.make_ips(mmc1.patches(rom[6], rom[7]))
+    if mmc1.apply_ips(bytes(rom), ips) != out:
+        raise SystemExit("mmc1: the IPS patch does not give the converter's output")
+    here = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(here, "..", "patches", "dooly_mmc1.ips"), "rb") as fh:
+        if fh.read() != mmc1.make_ips(mmc1.patches(*mmc1.INPUT_FLAGS)):
+            raise SystemExit("mmc1: patches/dooly_mmc1.ips is out of date (mmc1.py --ips)")
 
     m = trace.Machine(out)
     for _ in range(40):
@@ -93,7 +100,7 @@ def _check_mmc1(rng):
         after = (m.a, m.x, m.y, m.flags(), m.s)
         if m.pc != site + 3 or m.bank != bank or after != before:
             raise SystemExit(f"mmc1: bank switch at ${site:04X} misbehaved")
-    print("mmc1 converter: OK")
+    print("mmc1 converter and IPS patch: OK")
 
 
 def main():
