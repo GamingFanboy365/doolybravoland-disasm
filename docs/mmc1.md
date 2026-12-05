@@ -57,6 +57,11 @@ Where the changed bytes go:
 | final scene sprites (bank 6) | sprite tile `$FD` (`$C028`) and nametable `$20C4` (`$C114`), which is cleared afterwards |
 | ending font (bank 7) | background tiles `$1D`, `$2C`, `$3E`, `$40`, `$B7`, `$B8`, `$BC`, `$BE`, `$DA`; the font is tiles 0-`$1A` |
 
+On the game over screen this was checked by running the converted ROM in
+`tools/trace.py` and following every pattern-table byte copied from a
+patched address. Only sprite tile 2 received any, and it was never shown.
+The final scene and the ending have not been checked this way yet.
+
 ## Checks
 
 - `make selftest` checks that the IPS patch gives the same result as the
