@@ -114,7 +114,7 @@ its bank:
 - `DeadlyTileLists`: tiles that start the death sequence on contact
   (`CheckDeadlyTile`, used by `IsTilePassable`).
 
-## Per-stage code (banks 1 and 2 so far)
+## Per-stage code (banks 1-8)
 
 After the shared tables, a stage bank holds, in this order: the screen order,
 screen flags and palette; the stage handler (the `RunStageHandler` target)
@@ -138,6 +138,31 @@ the player, stores its type in `$056B` and sets its `obj_hp` to `$77`; the
 platform handler then sets `obj_carries_player`, so the player moves with
 it. Some platforms only move while ridden, follow a scripted list of phases
 (`obj_phase`, `obj_phase_timer`) and can carry the player to another screen.
+
+How each bank's event runs:
+
+| Bank | Stage | Event screen | Event |
+|---|---|---|---|
+| 1 | 4 | `$0F` | step list: walk, stand, jump |
+| 2 | 2 | `$0F` | step list; jumps end by throwing aux objects |
+| 3 | 1 | `$0D` | step list: walk, stand, jump |
+| 4 | 5 | `$0D` | no list: the actor visits five fixed places and fires fans of aux objects |
+| 5 | 6 | - | no list: walks right then left, firing aux objects at intervals |
+| 6 | 0 | - | no list: appears at one of five places, fires, hides |
+| 7 | 3 | `$0B` | step list; the actor stays put and fires fans of aux objects |
+| 8 | 7 | `$0D` | step list with a vanish and reappear step |
+
+Banks 4-7 load the wait count for `StageClearWait` into X, but the routine
+counts with Y, so their wait is whatever Y holds at the time.
+
+Two object defeats run code in the stage bank (`ObjectDefeated`): type `$16`
+in bank 6 turns into a ride platform of type `$3F`, and type `$26` in bank 8
+spawns a type `$3B` platform.
+
+The end of the game: clearing bank 8's event sets `stage_exit` to 5. The main
+loop then runs `EndingSequence` in bank 1, which jumps to
+`FinalSequenceThenHalt`; that runs bank 7's final scene (`FinalSequence7`,
+stage clear id 8) and, once Start is pressed, loops forever.
 
 Bank 1 also holds the power-on intro (`IntroSequence`) and the ending
 (`EndingSequence`, entered when `stage_exit` is 5), which scrolls 110
