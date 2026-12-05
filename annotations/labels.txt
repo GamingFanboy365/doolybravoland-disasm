@@ -2558,3 +2558,144 @@ D:8A80 PoseBlock14
 1:BF1F ClearScenePalette1    data:32 ; FadePalettes entry 0
 2:AECA ClearScenePalette2    data:32 ; FadePalettes entry 1
 F:E884 StageTitle7End        ; StageTitle7's $FF end byte; DrawClearedMarks also reads it as MapCursorX-1 (indexed by stage+1)
+# ---- round 5: object handlers reached only through the $A046 tables ----
+# Handler table entries for object types that the bank's own object list never
+# spawns (like ShuttlePlatformX1). They are real code at the entry's address;
+# nothing was found that spawns them. The remaining untraced entries land inside other
+# code or data (e.g. all of bank 5's entries 0-$37), or on $A000; they are not
+# handlers.
+3:A3D9 ShuttlePlatformY3     code ; Type $39 (not in this bank's object list): ShuttlePlatformY1
+3:A3D9 ;                       counting with obj_anim_started (up) and obj_phase (down).
+4:A344 Obj27Handler4         code ; type $27 (not in this bank's object list): ObjNoUpdate4
+4:A34D Obj28Handler4         code ; types 7 and $28 (not in this bank's object list): ObjNoUpdate4
+4:A356 Obj29Handler4         code ; types 8 and $29 (not in this bank's object list): ObjNoUpdate4;
+4:A356 ;                       entry 4 points at its last instruction ($A35C)
+4:A371 Obj2CHandler4         code ; type $2C (not in this bank's object list): Obj2CUpdate4
+4:A383 ShuttlePlatformX4     code ; Type $38 (not in this bank's object list): ShuttlePlatformX1,
+4:A383 ;                       but its carry routines do not check player_dying.
+4:A3CB CarryPlayerLeft4      ; If the player stands on slot X (obj_hp $77) and is not jumping: WalkLeft.
+4:A3DF CarryPlayerRight4     ; The same with WalkRight.
+4:A3F3 ShuttlePlatformY4     code ; Type $39 (not in this bank's object list): = ShuttlePlatformY1.
+4:A5BA ObjNoUpdate4          ; A lone RTS: the update routine of Obj27Handler4-Obj29Handler4.
+4:A5E0 Obj2CUpdate4          ; Animation $18, drawn flipped. Once obj_x < player_x+$14 ($0726 set
+4:A5E0 ;                       to $30) it rises every frame (Obj2CRise4).
+4:A609 Obj2CRise4            ; Speed $071D +1 a frame up to 7; obj_y -= speed.
+5:A292 StepPhaseTimer5       ; = StepPhaseTimer1
+5:A299 NextPhase5            ; = NextPhase1
+5:A2A2 RemovePlatform5       ; = RemovePlatform1
+5:A2AD RidePlatform3B_5      code ; Type $3B (not in this bank's object list): only drawn unless the
+5:A2AD ;                       player stands on it ($056B = $3B); then six obj_phase steps
+5:A2AD ;                       (right, up, up, right, down-right, down-right), the player moving
+5:A2AD ;                       with the vertical ones; steps 1 and 4 end on screens 4 and 6
+5:A2AD ;                       (PlatformToScreen5); then RemovePlatform5.
+5:A2D5 DrawPlatformDone5     ; AnimateDrawCurObjectHFlip, ObjectHandlerDone.
+5:A2FD PlatformToScreen5     ; A = screen: = PlatformToScreen6 (the platform is not kept).
+5:A34C PlatformStepRight5    ; obj_x +2, DrawPlatformDone5.
+5:A37A PlatformStepDownRight5 ; obj_x +2, obj_y +2, player_y +2, DrawPlatformDone5.
+5:A3A6 RidePlatform3C_5      code ; Type $3C (not in this bank's object list): as RidePlatform3B_5
+5:A3A6 ;                       with 13 steps, going to screens 8, 9, 5 and 6; then removed.
+5:A547 RidePlatform3D_5      code ; Type $3D (not in this bank's object list): while stood on, step 0
+5:A547 ;                       ends on its first frame (it moves right only on timer $28); step 1
+5:A547 ;                       moves down-right with the player until timer $30; then removed.
+5:A5CB ShuttlePlatformX5     code ; Type $38 (not in this bank's object list): = ShuttlePlatformX4.
+5:A613 CarryPlayerLeft5      ; = CarryPlayerLeft4
+5:A627 CarryPlayerRight5     ; = CarryPlayerRight4
+5:A63B ShuttlePlatformY5     code ; Type $39 (not in this bank's object list): the first call loads
+5:A63B ;                       $20 into obj_anim_started and obj_vars_ready; then 32 frames up, 32
+5:A63B ;                       down. The player moves along only if platform_under_player is 2,
+5:A63B ;                       which FindPlatformUnderPlayer never stores.
+6:A4CE Obj34Handler6         code ; type $34 (not in this bank's object list): ObjNoUpdate6
+6:A6C3 ObjNoUpdate6          ; A lone RTS (the update routine of Obj34Handler6).
+7:A561 ShuttlePlatformX7     code ; Type $38 (not in this bank's object list): = ShuttlePlatformX1.
+7:A5DB ShuttlePlatformY7     code ; Type $39 (not in this bank's object list): RemovePlatform7 unless
+7:A5DB ;                       screen_id is 1; otherwise = ShuttlePlatformY1.
+7:A63B FallingPlatform7      code ; Type $3E (not in this bank's object list): = FallingPlatform2.
+8:A57F Obj1DHandler8         code ; type $1D (not in this bank's object list): Obj1DUpdate8
+8:A5D9 ShuttlePlatformX8     code ; Type $38 (not in this bank's object list): = ShuttlePlatformX4.
+8:A621 CarryPlayerLeft8      ; = CarryPlayerLeft4
+8:A635 CarryPlayerRight8     ; = CarryPlayerRight4
+8:A649 ShuttlePlatformY8     code ; Type $39 (not in this bank's object list): = ShuttlePlatformY5.
+8:A7F8 Obj1DUpdate8          ; Animation $2C, SetObjectXD4Once, $071D = 3, ObjWalkFallTurn.
+3:A3EE ShuttlePlatformY3_MoveUp
+3:A3FB ShuttlePlatformY3_ShiftUp
+3:A40A ShuttlePlatformY3_MoveDown
+3:A417 ShuttlePlatformY3_ShiftDown
+4:A392 ShuttlePlatformX4_Move
+4:A3A7 ShuttlePlatformX4_MoveLeft
+4:A3B9 ShuttlePlatformX4_MoveRight
+4:A3DE CarryPlayerLeft4_Done
+4:A3F2 CarryPlayerRight4_Done
+4:A408 ShuttlePlatformY4_MoveUp
+4:A415 ShuttlePlatformY4_ShiftUp
+4:A424 ShuttlePlatformY4_MoveDown
+4:A431 ShuttlePlatformY4_ShiftDown
+4:A5F0 Obj2CUpdate4_Waiting
+4:A606 Obj2CUpdate4_WaitDraw
+4:A618 Obj2CRise4_Move
+4:A622 Obj2CUpdate4_Draw
+5:A2BD RidePlatform3B_5_Ridden
+5:A2CF RidePlatform3B_5_Phase0Move
+5:A2DB RidePlatform3B_5_Phase1
+5:A30C RidePlatform3B_5_Phase1Move  ; up 2 with the player
+5:A31B RidePlatform3B_5_Phase2
+5:A32C RidePlatform3B_5_Phase2Move  ; up 2 with the player
+5:A33B RidePlatform3B_5_Phase3
+5:A355 RidePlatform3B_5_Phase4
+5:A38F RidePlatform3B_5_Phase5
+5:A3A0 RidePlatform3B_5_Phase5Move
+5:A3A3 RidePlatform3B_5_ScriptEnd
+5:A3B3 RidePlatform3C_5_Ridden
+5:A3D9 RidePlatform3C_5_MoveUpRight
+5:A3DF RidePlatform3C_5_MoveUp      ; obj_y and player_y -2
+5:A3EE RidePlatform3C_5_Phase1
+5:A3FF RidePlatform3C_5_Phase2
+5:A424 RidePlatform3C_5_MoveUpLeft
+5:A439 RidePlatform3C_5_Phase3
+5:A44A RidePlatform3C_5_Phase4
+5:A45B RidePlatform3C_5_MoveLeft
+5:A464 RidePlatform3C_5_Phase5
+5:A475 RidePlatform3C_5_MoveDownLeft
+5:A48A RidePlatform3C_5_Phase6
+5:A4AF RidePlatform3C_5_MoveDown    ; obj_y and player_y +2
+5:A4BE RidePlatform3C_5_Phase7
+5:A4E3 RidePlatform3C_5_Phase8
+5:A4F4 RidePlatform3C_5_Phase8Move
+5:A4F7 RidePlatform3C_5_Phase9
+5:A508 RidePlatform3C_5_Phase9Move
+5:A50B RidePlatform3C_5_Phase10
+5:A51C RidePlatform3C_5_MoveRight
+5:A51F RidePlatform3C_5_Phase11
+5:A530 RidePlatform3C_5_Phase12
+5:A541 RidePlatform3C_5_Phase12Move
+5:A544 RidePlatform3C_5_ScriptEnd
+5:A554 RidePlatform3D_5_Ridden
+5:A563 RidePlatform3D_5_Phase0Next
+5:A569 RidePlatform3D_5_Phase1
+5:A577 RidePlatform3D_5_ScriptEnd
+5:A5DA ShuttlePlatformX5_Move
+5:A5EF ShuttlePlatformX5_MoveLeft
+5:A601 ShuttlePlatformX5_MoveRight
+5:A626 CarryPlayerLeft5_Done
+5:A63A CarryPlayerRight5_Done
+5:A665 ShuttlePlatformY5_MoveDown
+5:A67E ShuttlePlatformY5_DownDone
+5:A681 ShuttlePlatformY5_MoveUp
+5:A69A ShuttlePlatformY5_UpDone
+7:A570 ShuttlePlatformX7_Move
+7:A585 ShuttlePlatformX7_MoveLeft
+7:A597 ShuttlePlatformX7_MoveRight
+7:A5E8 ShuttlePlatformY7_OnScreen1
+7:A5FA ShuttlePlatformY7_MoveUp
+7:A607 ShuttlePlatformY7_ShiftUp
+7:A616 ShuttlePlatformY7_MoveDown
+7:A623 ShuttlePlatformY7_ShiftDown
+7:A649 FallingPlatform7_Draw
+8:A5E8 ShuttlePlatformX8_Move
+8:A5FD ShuttlePlatformX8_MoveLeft
+8:A60F ShuttlePlatformX8_MoveRight
+8:A634 CarryPlayerLeft8_Done
+8:A648 CarryPlayerRight8_Done
+8:A673 ShuttlePlatformY8_MoveDown
+8:A68C ShuttlePlatformY8_DownDone
+8:A68F ShuttlePlatformY8_MoveUp
+8:A6A8 ShuttlePlatformY8_UpDone
